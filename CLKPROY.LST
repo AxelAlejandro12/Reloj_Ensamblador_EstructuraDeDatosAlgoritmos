@@ -1,0 +1,2319 @@
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 1
+clkproy.ASM
+
+
+
+      1				     ;Quintos Delgadillo Axel Alejandro
+      2				     ;01/12/2023
+      3				     ;Proyecto Relojito	- POSTCOVID
+      4
+      5				     .286 ;Arquitectura
+      6	0000			     .model small ; Modelo
+      7	0000			     .stack 64 ;40h
+      8	0000			     .data ;Segmento de	datos
+      9				     include mcr.asm ;Incluye los archivos
+1    10				     ;Quintos Delgadillo Axel Alejandro
+1    11				     ;01/12/2023
+1    12				     ;Proyecto Relojito	- POSTCOVID
+1    13
+1    14				     ;MACROS
+1    15
+1    16				     Clrscr MACRO
+1    17				     ;Función para limpiar la pantalla
+1    18					 mov ah, 0fh	  ; Limpia pantalla
+1    19					 int 10h
+1    20					 mov ah, 0
+1    21					 int 10h
+1    22				     endm
+1    23
+1    24				     LimpiaReg MACRO ;Limpia los registros
+1    25					     xor ax,ax ;Limpia registro	AX
+1    26					     xor bx,bx
+1    27					     xor cx,cx
+1    28					     xor dx,dx
+1    29				     endm
+1    30
+1    31				     Snapshot MACRO ;Obtiene el	snapshot del tiempo
+1    32				     ;snapshot del tiempo
+1    33					     mov ah,2ch
+1    34					     int 21h
+1    35				     endm
+1    36
+1    37				     UbicarCursor MACRO	reng, col ;Ubica el cursor en el lugar determinado por el renglon y columna
+1    38				     ;Ubicando Cursor
+1    39					     mov ah,02h	;Da el valor a "ah" para convocar la interrupción "int	10h"
+1    40					     mov bh, 0 ;pag
+1    41					     mov dh,reng ;renglon
+1    42					     mov dl,col	;columna
+1    43					     int 10h
+1    44				     endm
+1    45
+1    46				     ObtenerDirCad MACRO
+1    47				     ;Obtiene la dirección de cadena
+1    48					     lea si,[cadenaReloj]
+1    49					     mov [direccionCadena],si
+1    50				     endm
+1    51
+1    52				     ImprimeCadena MACRO dirCad
+1    53					     mov dx, dirCad ;Pone en dx	el valor a imprimir
+1    54					     mov ah,09h	;Da el valor a "ah" para llamar	a la interrupción
+1    55					     int 21h ;llama a la interrupción
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 2
+clkproy.ASM
+relojito
+
+
+1    56				     endm
+1    57
+1    58				     ImprimeCadena2 MACRO hor, min, segu, cent,	espa ;Imprime la cadena	para hacer la animación
+1    59					     mov cx, espa ;pone	en cx el valor de espacios en que terminará el	ciclo
+1    60					     mov n, espa ;pone en n el valor de	espacios a dejar
+1    61					     mov ah, 02h ;llama	a la interrupción que se usará durante todo el ciclo
+1    62
+1    63				     cadenita:
+1    64					     UbicarCursor 12,1;	Ubicando Cursor
+1    65					     mov bx, cx; guarda	el valor de cx en un bx	ya que no la ocuparemos
+1    66					     dec n ;decrementa n
+1    67					     mov cl, espa ;pone	en cl el valor total que dejara	de espacios la animación
+1    68					     sub cx, n ;resta el valor de espacios a dejar con n, para que cada	iteracion
+1    69							       ;reste 1	menos y	llegue al total	de espacios
+1    70					     mov xd, cx; da el numero de espacios actuales
+1    71					     ;Imprime hora
+1    72					     mov dl, hor
+1    73					     int 21h
+1    74					     pam1:;loop	para imprimir los espacios a dejar actuales
+1    75					     mov dx, 255
+1    76					     int 21h
+1    77					     loop pam1;lo imprime la cantidad de veces de cx actual
+1    78					     mov cx, xd; como cx vuelve	a valer	0, le volvemos a dar el	valor
+1    79					     mov dl, 58;imprime	el ":" caracter	de 2 puntos
+1    80					     int 21h
+1    81					     pam2:;repite el proceso para los minutos, segundos	y centesimas
+1    82					     ;mov ah, 02h
+1    83					     mov dx, 255
+1    84					     int 21h
+1    85					     loop pam2
+1    86					     mov cx, xd
+1    87					     ;Imprime minutos
+1    88					     ;mov ah, 02h
+1    89					     mov dl, min
+1    90					     int 21h
+1    91					     pam3:
+1    92					     ;mov ah, 02h
+1    93					     mov dx, 255
+1    94					     int 21h
+1    95					     loop pam3
+1    96					     mov cx, xd
+1    97					     ;mov ah, 02h
+1    98					     mov dl, 58
+1    99					     int 21h
+1   100					     pam4:
+1   101					     ;mov ah, 02h
+1   102					     mov dx, 255
+1   103					     int 21h
+1   104					     loop pam4
+1   105					     mov cx, xd
+1   106					     ;Imprime segundos
+1   107					     ;mov ah, 02h
+1   108					     mov dl, segu
+1   109					     int 21h
+1   110					     pam5:
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 3
+clkproy.ASM
+relojito
+
+
+1   111					     ;mov ah, 02h
+1   112					     mov dx, 255
+1   113					     int 21h
+1   114					     loop pam5
+1   115					     mov cx, xd
+1   116					     ;mov ah, 02h
+1   117					     mov dl, 58
+1   118					     int 21h
+1   119					     pam6:
+1   120					     ;mov ah, 02h
+1   121					     mov dx, 255
+1   122					     int 21h
+1   123					     loop pam6
+1   124					     ;Imprime milesimas
+1   125					     ;mov ah, 02h
+1   126					     mov dl, cent
+1   127					     int 21h
+1   128
+1   129					     mov cx,bx;	terminando devuelve el valor original de cx para que vaya aumentando	   +
+    130				     espacios hasta llegar a 10
+1   131
+1   132					     loop cadenita;retorna para	volver a imprimir con 1	espacio	mas
+1   133
+1   134				     endm
+1   135
+1   136				     CastNum2Char MACRO	var1
+1   137				     ;CAST de la Hora
+1   138					     xor ax,ax
+1   139					     mov al,var1 ; Hora	ch
+1   140					     mov bl,ten
+1   141					     div bl
+1   142					     xor ax,3030h
+1   143					     mov [si], al
+1   144					     mov [si +1], ah
+1   145					     add si, 3
+1   146				     endm
+1   147
+1   148				     Marco MACRO x, y, w, h
+1   149				     ;Hacer marco de espacio determinado
+1   150
+1   151					     ;Posicionando el cursor
+1   152					     mov ah,02h
+1   153					     mov dh,x ;renglon 10
+1   154					     mov dl,y ;columna 34
+1   155					     int 10h
+1   156
+1   157					     ; Imprime la esquina superior izquierda del marco
+1   158					 mov dx, 201
+1   159					     mov ah,02h
+1   160					 int 21h
+1   161					 ; Imprime el marco superior
+1   162					     mov cx, w-2 ; Longitud del	marco superior
+1   163					     mov dx, 205
+1   164					     partesup:
+1   165					     mov ah,02h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 4
+clkproy.ASM
+relojito
+
+
+1   166					     int 21h
+1   167					     loop partesup
+1   168					 ; Imprime la esquina superior derecha del marco
+1   169					 mov dx, 187
+1   170					     mov ah,02h
+1   171					 int 21h
+1   172
+1   173					     ;Ciclo de imprimir	marco medio
+1   174					     mov cx, h-2
+1   175					     mov bl, x
+1   176					     interna:
+1   177					     ;Ubicando Cursor
+1   178					     inc bl
+1   179					     mov ah,02h
+1   180					     mov dh,bl ;renglon
+1   181					     mov dl,y ;columna
+1   182					     int 10h
+1   183					     ;Imprimiendo orillas
+1   184					 mov dx, 186
+1   185					     mov ah,02h
+1   186					 int 21h
+1   187					     mov ah,02h
+1   188					     mov dh,bl ;renglon
+1   189					     mov dl,y+w-1 ;columna
+1   190					     int 10h
+1   191					     ;Imprimiendo orillas
+1   192					 mov dx, 186
+1   193					     mov ah,02h
+1   194					 int 21h
+1   195					     loop interna
+1   196
+1   197					     inc bl
+1   198					     ;Ubicando Cursor
+1   199					     mov dh,bl ;renglon
+1   200					     mov dl,y ;columna
+1   201					     int 10h
+1   202					     ; Imprime la esquina inferior izquierda del marco
+1   203					 mov dx, 200
+1   204					     mov ah,02h
+1   205					 int 21h
+1   206					 ; Imprime el marco inferior
+1   207					     mov cx, w-2     ; Longitud	del marco superior
+1   208					     mov dx, 205
+1   209					     parteinf:
+1   210					     mov ah,02h
+1   211					     int 21h
+1   212					     loop parteinf
+1   213					 ; Imprime la esquina inferior derecha del marco
+1   214					 mov dx, 188
+1   215					     mov ah,02h
+1   216					 int 21h
+1   217				     endm
+1   218
+1   219				     MarcoCol MACRO x, y, w, h,	col
+1   220
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 5
+clkproy.ASM
+relojito
+
+
+1   221					     ;Posicionando el cursor
+1   222					     mov ah,02h
+1   223					     mov dh,x ;renglon 10
+1   224					     mov dl,y ;columna 34
+1   225					     int 10h
+1   226
+1   227					     LimpiaReg
+1   228
+1   229					     ; Imprime la esquina superior izquierda del marco
+1   230					     mov ah, 09h ;ImprimirCadena
+1   231					     mov bh, 00	;Página
+1   232					     mov bl, col ;Color	Azul
+1   233					     mov cx, 1 ;N de veces
+1   234					 mov al, 201 ;Caracter a escribir
+1   235					 int 10h
+1   236
+1   237					     ;Posicionando el cursor
+1   238					     mov ah,02h
+1   239					     mov dh,x ;renglon 10
+1   240					     mov dl,y+1	;columna 34
+1   241					     int 10h
+1   242
+1   243					 ; Imprime el marco superior
+1   244					     mov ah, 09h
+1   245					     mov bh, 00
+1   246					     mov bl, col
+1   247					     mov cx, w-2
+1   248					     mov al, 205
+1   249					     int 10h
+1   250
+1   251					     ;Posicionando el cursor
+1   252					     mov ah,02h
+1   253					     mov dh,x ;renglon 10
+1   254					     mov dl,y+w-1 ;columna 34
+1   255					     int 10h
+1   256
+1   257					     ; Imprime la esquina superior derecha del marco
+1   258					     mov ah, 09h ;ImprimirCadena
+1   259					     mov bh, 00	;Página
+1   260					     mov bl, col ;Color	Azul
+1   261					     mov cx, 1 ;N de veces
+1   262					 mov al, 187 ;Caracter a escribir
+1   263					 int 10h
+1   264
+1   265					     ;Ciclo de imprimir	marco medio
+1   266					     mov cx, h-2
+1   267					     mov valx, x
+1   268
+1   269					     interna2:
+1   270					     ;Ubicando Cursor
+1   271					     inc valx
+1   272					     mov ah,02h
+1   273					     mov dh,valx ;renglon
+1   274					     mov dl,y ;columna
+1   275					     int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 6
+clkproy.ASM
+relojito
+
+
+1   276
+1   277					     mov dx,cx
+1   278					     ;Imprimiendo orillas
+1   279					     mov ah, 09h ;ImprimirCadena
+1   280					     mov bh, 00	;Página
+1   281					     mov bl, col ;Color	Azul
+1   282					     mov cx, 1 ;N de veces
+1   283					 mov al, 186 ;Caracter a escribir
+1   284					 int 10h
+1   285					     mov cx,dx
+1   286
+1   287					     mov ah,02h
+1   288					     mov dh,valx ;renglon
+1   289					     mov dl,y+w-1 ;columna
+1   290					     int 10h
+1   291
+1   292					     mov dx,cx
+1   293					     ;Imprimiendo orillas
+1   294					     mov ah, 09h ;ImprimirCadena
+1   295					     mov bh, 00	;Página
+1   296					     mov bl, col ;Color	Azul
+1   297					     mov cx, 1 ;N de veces
+1   298					 mov al, 186 ;Caracter a escribir
+1   299					 int 10h
+1   300					     mov cx,dx
+1   301
+1   302					     loop interna2
+1   303
+1   304					     inc valx
+1   305					     ;Ubicando Cursor
+1   306					     mov ah, 02h
+1   307					     mov dh,valx ;renglon
+1   308					     mov dl,y ;columna
+1   309					     int 10h
+1   310
+1   311					     ; Imprime la esquina inferior izquierda del marco
+1   312					     mov ah, 09h ;ImprimirCadena
+1   313					     mov bh, 00	;Página
+1   314					     mov bl, col ;Color	Azul
+1   315					     mov cx, 1 ;N de veces
+1   316					 mov al, 200 ;Caracter a escribir
+1   317					 int 10h
+1   318
+1   319					 ;Posicionando el cursor
+1   320					     mov ah,02h
+1   321					     mov dh,valx ;renglon 10
+1   322					     mov dl,y+1	;columna 34
+1   323					     int 10h
+1   324
+1   325					 ; Imprime el marco inferior
+1   326					     mov ah, 09h
+1   327					     mov bh, 00
+1   328					     mov bl, col
+1   329					     mov cx, w-2
+1   330					     mov al, 205
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 7
+clkproy.ASM
+relojito
+
+
+1   331					     int 10h
+1   332
+1   333					     ;Posicionando el cursor
+1   334					     mov ah,02h
+1   335					     mov dh,valx ;renglon 10
+1   336					     mov dl,y+w-1 ;columna 34
+1   337					     int 10h
+1   338
+1   339					 ; Imprime la esquina inferior derecha del marco
+1   340					     mov ah, 09h ;ImprimirCadena
+1   341					     mov bh, 00	;Página
+1   342					     mov bl, col ;Color	Azul
+1   343					     mov cx, 1 ;N de veces
+1   344					 mov al, 188 ;Caracter a escribir
+1   345					 int 10h
+1   346
+1   347				     endm
+1   348
+1   349				     MarcoCol2 MACRO x,	y, w, h, col
+1   350
+1   351					     ;Posicionando el cursor
+1   352					     mov ah,02h
+1   353					     mov dh,x ;renglon 10
+1   354					     mov dl,y ;columna 34
+1   355					     int 10h
+1   356
+1   357					     LimpiaReg
+1   358
+1   359					     ; Imprime la esquina superior izquierda del marco
+1   360					     mov ah, 09h ;ImprimirCadena
+1   361					     mov bh, 00	;Página
+1   362					     mov bl, col ;Color	Azul
+1   363					     mov cx, 1 ;N de veces
+1   364					 mov al, 201 ;Caracter a escribir
+1   365					 int 10h
+1   366
+1   367					     ;Posicionando el cursor
+1   368					     mov ah,02h
+1   369					     mov dh,x ;renglon 10
+1   370					     mov dl,y+1	;columna 34
+1   371					     int 10h
+1   372
+1   373					 ; Imprime el marco superior
+1   374					     mov ah, 09h
+1   375					     mov bh, 00
+1   376					     mov bl, col
+1   377					     mov cx, w-2
+1   378					     mov al, 205
+1   379					     int 10h
+1   380
+1   381					     ;Posicionando el cursor
+1   382					     mov ah,02h
+1   383					     mov dh,x ;renglon 10
+1   384					     mov dl,y+w-1 ;columna 34
+1   385					     int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 8
+clkproy.ASM
+relojito
+
+
+1   386
+1   387					     ; Imprime la esquina superior derecha del marco
+1   388					     mov ah, 09h ;ImprimirCadena
+1   389					     mov bh, 00	;Página
+1   390					     mov bl, col ;Color	Azul
+1   391					     mov cx, 1 ;N de veces
+1   392					 mov al, 187 ;Caracter a escribir
+1   393					 int 10h
+1   394
+1   395					     ;Ciclo de imprimir	marco medio
+1   396					     mov cx, h-2
+1   397					     mov valx, x
+1   398
+1   399					     interna3:
+1   400					     ;Ubicando Cursor
+1   401					     inc valx
+1   402					     mov ah,02h
+1   403					     mov dh,valx ;renglon
+1   404					     mov dl,y ;columna
+1   405					     int 10h
+1   406
+1   407					     mov dx,cx
+1   408					     ;Imprimiendo orillas
+1   409					     mov ah, 09h ;ImprimirCadena
+1   410					     mov bh, 00	;Página
+1   411					     mov bl, col ;Color	Azul
+1   412					     mov cx, 1 ;N de veces
+1   413					 mov al, 186 ;Caracter a escribir
+1   414					 int 10h
+1   415					     mov cx,dx
+1   416
+1   417					     mov ah,02h
+1   418					     mov dh,valx ;renglon
+1   419					     mov dl,y+w-1 ;columna
+1   420					     int 10h
+1   421
+1   422					     mov dx,cx
+1   423					     ;Imprimiendo orillas
+1   424					     mov ah, 09h ;ImprimirCadena
+1   425					     mov bh, 00	;Página
+1   426					     mov bl, col ;Color	Azul
+1   427					     mov cx, 1 ;N de veces
+1   428					 mov al, 186 ;Caracter a escribir
+1   429					 int 10h
+1   430					     mov cx,dx
+1   431
+1   432					     loop interna3
+1   433
+1   434					     inc valx
+1   435					     ;Ubicando Cursor
+1   436					     mov ah, 02h
+1   437					     mov dh,valx ;renglon
+1   438					     mov dl,y ;columna
+1   439					     int 10h
+1   440
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 9
+clkproy.ASM
+relojito
+
+
+1   441					     ; Imprime la esquina inferior izquierda del marco
+1   442					     mov ah, 09h ;ImprimirCadena
+1   443					     mov bh, 00	;Página
+1   444					     mov bl, col ;Color	Azul
+1   445					     mov cx, 1 ;N de veces
+1   446					 mov al, 200 ;Caracter a escribir
+1   447					 int 10h
+1   448
+1   449					 ;Posicionando el cursor
+1   450					     mov ah,02h
+1   451					     mov dh,valx ;renglon 10
+1   452					     mov dl,y+1	;columna 34
+1   453					     int 10h
+1   454
+1   455					 ; Imprime el marco inferior
+1   456					     mov ah, 09h
+1   457					     mov bh, 00
+1   458					     mov bl, col
+1   459					     mov cx, w-2
+1   460					     mov al, 205
+1   461					     int 10h
+1   462
+1   463					     ;Posicionando el cursor
+1   464					     mov ah,02h
+1   465					     mov dh,valx ;renglon 10
+1   466					     mov dl,y+w-1 ;columna 34
+1   467					     int 10h
+1   468
+1   469					 ; Imprime la esquina inferior derecha del marco
+1   470					     mov ah, 09h ;ImprimirCadena
+1   471					     mov bh, 00	;Página
+1   472					     mov bl, col ;Color	Azul
+1   473					     mov cx, 1 ;N de veces
+1   474					 mov al, 188 ;Caracter a escribir
+1   475					 int 10h
+1   476
+1   477				     endm
+1   478
+1   479				     MarcoCol3 MACRO x,	y, w, h, col
+1   480
+1   481					     ;Posicionando el cursor
+1   482					     mov ah,02h
+1   483					     mov dh,x ;renglon 10
+1   484					     mov dl,y ;columna 34
+1   485					     int 10h
+1   486
+1   487					     LimpiaReg
+1   488
+1   489					     ; Imprime la esquina superior izquierda del marco
+1   490					     mov ah, 09h ;ImprimirCadena
+1   491					     mov bh, 00	;Página
+1   492					     mov bl, col ;Color	Azul
+1   493					     mov cx, 1 ;N de veces
+1   494					 mov al, 201 ;Caracter a escribir
+1   495					 int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 10
+clkproy.ASM
+relojito
+
+
+1   496
+1   497					     ;Posicionando el cursor
+1   498					     mov ah,02h
+1   499					     mov dh,x ;renglon 10
+1   500					     mov dl,y+1	;columna 34
+1   501					     int 10h
+1   502
+1   503					 ; Imprime el marco superior
+1   504					     mov ah, 09h
+1   505					     mov bh, 00
+1   506					     mov bl, col
+1   507					     mov cx, w-2
+1   508					     mov al, 205
+1   509					     int 10h
+1   510
+1   511					     ;Posicionando el cursor
+1   512					     mov ah,02h
+1   513					     mov dh,x ;renglon 10
+1   514					     mov dl,y+w-1 ;columna 34
+1   515					     int 10h
+1   516
+1   517					     ; Imprime la esquina superior derecha del marco
+1   518					     mov ah, 09h ;ImprimirCadena
+1   519					     mov bh, 00	;Página
+1   520					     mov bl, col ;Color	Azul
+1   521					     mov cx, 1 ;N de veces
+1   522					 mov al, 187 ;Caracter a escribir
+1   523					 int 10h
+1   524
+1   525					     ;Ciclo de imprimir	marco medio
+1   526					     mov cx, h-2
+1   527					     mov valx, x
+1   528
+1   529					     interna4:
+1   530					     ;Ubicando Cursor
+1   531					     inc valx
+1   532					     mov ah,02h
+1   533					     mov dh,valx ;renglon
+1   534					     mov dl,y ;columna
+1   535					     int 10h
+1   536
+1   537					     mov dx,cx
+1   538					     ;Imprimiendo orillas
+1   539					     mov ah, 09h ;ImprimirCadena
+1   540					     mov bh, 00	;Página
+1   541					     mov bl, col ;Color	Azul
+1   542					     mov cx, 1 ;N de veces
+1   543					 mov al, 186 ;Caracter a escribir
+1   544					 int 10h
+1   545					     mov cx,dx
+1   546
+1   547					     mov ah,02h
+1   548					     mov dh,valx ;renglon
+1   549					     mov dl,y+w-1 ;columna
+1   550					     int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 11
+clkproy.ASM
+relojito
+
+
+1   551
+1   552					     mov dx,cx
+1   553					     ;Imprimiendo orillas
+1   554					     mov ah, 09h ;ImprimirCadena
+1   555					     mov bh, 00	;Página
+1   556					     mov bl, col ;Color	Azul
+1   557					     mov cx, 1 ;N de veces
+1   558					 mov al, 186 ;Caracter a escribir
+1   559					 int 10h
+1   560					     mov cx,dx
+1   561
+1   562					     loop interna4
+1   563
+1   564					     inc valx
+1   565					     ;Ubicando Cursor
+1   566					     mov ah, 02h
+1   567					     mov dh,valx ;renglon
+1   568					     mov dl,y ;columna
+1   569					     int 10h
+1   570
+1   571					     ; Imprime la esquina inferior izquierda del marco
+1   572					     mov ah, 09h ;ImprimirCadena
+1   573					     mov bh, 00	;Página
+1   574					     mov bl, col ;Color	Azul
+1   575					     mov cx, 1 ;N de veces
+1   576					 mov al, 200 ;Caracter a escribir
+1   577					 int 10h
+1   578
+1   579					 ;Posicionando el cursor
+1   580					     mov ah,02h
+1   581					     mov dh,valx ;renglon 10
+1   582					     mov dl,y+1	;columna 34
+1   583					     int 10h
+1   584
+1   585					 ; Imprime el marco inferior
+1   586					     mov ah, 09h
+1   587					     mov bh, 00
+1   588					     mov bl, col
+1   589					     mov cx, w-2
+1   590					     mov al, 205
+1   591					     int 10h
+1   592
+1   593					     ;Posicionando el cursor
+1   594					     mov ah,02h
+1   595					     mov dh,valx ;renglon 10
+1   596					     mov dl,y+w-1 ;columna 34
+1   597					     int 10h
+1   598
+1   599					 ; Imprime la esquina inferior derecha del marco
+1   600					     mov ah, 09h ;ImprimirCadena
+1   601					     mov bh, 00	;Página
+1   602					     mov bl, col ;Color	Azul
+1   603					     mov cx, 1 ;N de veces
+1   604					 mov al, 188 ;Caracter a escribir
+1   605					 int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 12
+clkproy.ASM
+relojito
+
+
+1   606
+1   607				     endm
+1   608
+1   609				     MarcoCol4 MACRO x,	y, w, h, col
+1   610
+1   611					     ;Posicionando el cursor
+1   612					     mov ah,02h
+1   613					     mov dh,x ;renglon 10
+1   614					     mov dl,y ;columna 34
+1   615					     int 10h
+1   616
+1   617					     LimpiaReg
+1   618
+1   619					     ; Imprime la esquina superior izquierda del marco
+1   620					     mov ah, 09h ;ImprimirCadena
+1   621					     mov bh, 00	;Página
+1   622					     mov bl, col ;Color	Azul
+1   623					     mov cx, 1 ;N de veces
+1   624					 mov al, 201 ;Caracter a escribir
+1   625					 int 10h
+1   626
+1   627					     ;Posicionando el cursor
+1   628					     mov ah,02h
+1   629					     mov dh,x ;renglon 10
+1   630					     mov dl,y+1	;columna 34
+1   631					     int 10h
+1   632
+1   633					 ; Imprime el marco superior
+1   634					     mov ah, 09h
+1   635					     mov bh, 00
+1   636					     mov bl, col
+1   637					     mov cx, w-2
+1   638					     mov al, 205
+1   639					     int 10h
+1   640
+1   641					     ;Posicionando el cursor
+1   642					     mov ah,02h
+1   643					     mov dh,x ;renglon 10
+1   644					     mov dl,y+w-1 ;columna 34
+1   645					     int 10h
+1   646
+1   647					     ; Imprime la esquina superior derecha del marco
+1   648					     mov ah, 09h ;ImprimirCadena
+1   649					     mov bh, 00	;Página
+1   650					     mov bl, col ;Color	Azul
+1   651					     mov cx, 1 ;N de veces
+1   652					 mov al, 187 ;Caracter a escribir
+1   653					 int 10h
+1   654
+1   655					     ;Ciclo de imprimir	marco medio
+1   656					     mov cx, h-2
+1   657					     mov valx, x
+1   658
+1   659					     interna5:
+1   660					     ;Ubicando Cursor
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 13
+clkproy.ASM
+relojito
+
+
+1   661					     inc valx
+1   662					     mov ah,02h
+1   663					     mov dh,valx ;renglon
+1   664					     mov dl,y ;columna
+1   665					     int 10h
+1   666
+1   667					     mov dx,cx
+1   668					     ;Imprimiendo orillas
+1   669					     mov ah, 09h ;ImprimirCadena
+1   670					     mov bh, 00	;Página
+1   671					     mov bl, col ;Color	Azul
+1   672					     mov cx, 1 ;N de veces
+1   673					 mov al, 186 ;Caracter a escribir
+1   674					 int 10h
+1   675					     mov cx,dx
+1   676
+1   677					     mov ah,02h
+1   678					     mov dh,valx ;renglon
+1   679					     mov dl,y+w-1 ;columna
+1   680					     int 10h
+1   681
+1   682					     mov dx,cx
+1   683					     ;Imprimiendo orillas
+1   684					     mov ah, 09h ;ImprimirCadena
+1   685					     mov bh, 00	;Página
+1   686					     mov bl, col ;Color	Azul
+1   687					     mov cx, 1 ;N de veces
+1   688					 mov al, 186 ;Caracter a escribir
+1   689					 int 10h
+1   690					     mov cx,dx
+1   691
+1   692					     loop interna5
+1   693
+1   694					     inc valx
+1   695					     ;Ubicando Cursor
+1   696					     mov ah, 02h
+1   697					     mov dh,valx ;renglon
+1   698					     mov dl,y ;columna
+1   699					     int 10h
+1   700
+1   701					     ; Imprime la esquina inferior izquierda del marco
+1   702					     mov ah, 09h ;ImprimirCadena
+1   703					     mov bh, 00	;Página
+1   704					     mov bl, col ;Color	Azul
+1   705					     mov cx, 1 ;N de veces
+1   706					 mov al, 200 ;Caracter a escribir
+1   707					 int 10h
+1   708
+1   709					 ;Posicionando el cursor
+1   710					     mov ah,02h
+1   711					     mov dh,valx ;renglon 10
+1   712					     mov dl,y+1	;columna 34
+1   713					     int 10h
+1   714
+1   715					 ; Imprime el marco inferior
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 14
+clkproy.ASM
+relojito
+
+
+1   716					     mov ah, 09h
+1   717					     mov bh, 00
+1   718					     mov bl, col
+1   719					     mov cx, w-2
+1   720					     mov al, 205
+1   721					     int 10h
+1   722
+1   723					     ;Posicionando el cursor
+1   724					     mov ah,02h
+1   725					     mov dh,valx ;renglon 10
+1   726					     mov dl,y+w-1 ;columna 34
+1   727					     int 10h
+1   728
+1   729					 ; Imprime la esquina inferior derecha del marco
+1   730					     mov ah, 09h ;ImprimirCadena
+1   731					     mov bh, 00	;Página
+1   732					     mov bl, col ;Color	Azul
+1   733					     mov cx, 1 ;N de veces
+1   734					 mov al, 188 ;Caracter a escribir
+1   735					 int 10h
+1   736
+1   737				     endm
+1   738
+1   739				     WaitSpace MACRO
+1   740				     ;Tecla espacio para limpiar
+1   741					     space:
+1   742					     in	al,60h ; ir por	lo que hay en el 60h y ponerlo en el registro al
+1   743					     cmp al, 57;
+1   744					     jne space
+1   745				     endm
+1   746
+1   747
+1   748				     Portada MACRO
+1   749				     ;Obteniendo direccion de cadena
+1   750					     lea dx, [portadaCad1]
+1   751					     ;Imprime portada
+1   752					     mov ah, 09h
+1   753					     int 21h
+1   754					     ;Obteniendo direccion de cadena
+1   755					     lea dx, [portadaCad2]
+1   756					     ;Imprime portada
+1   757					     mov ah, 09h
+1   758					     int 21h
+1   759					     ;Obteniendo direccion de cadena
+1   760					     lea dx, [portadaCad3]
+1   761					     ;Imprime portada
+1   762					     mov ah, 09h
+1   763					     int 21h
+1   764					     ;Obteniendo direccion de cadena
+1   765					     lea dx, [portadaCad4]
+1   766					     ;Imprime portada
+1   767					     mov ah, 09h
+1   768					     int 21h
+1   769					     ;Obteniendo direccion de cadena
+1   770					     lea dx, [portadaCad5]
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 15
+clkproy.ASM
+relojito
+
+
+1   771					     ;Imprime portada
+1   772					     mov ah, 09h
+1   773					     int 21h
+1   774					     ;Obteniendo direccion de cadena
+1   775					     lea dx, [portadaCad6]
+1   776					     ;Imprime portada
+1   777					     mov ah, 09h
+1   778					     int 21h
+1   779					     ;Obteniendo direccion de cadena
+1   780					     lea dx, [portadaCad7]
+1   781					     ;Imprime portada
+1   782					     mov ah, 09h
+1   783					     int 21h
+1   784					     ;Obteniendo direccion de cadena
+1   785					     lea dx, [portadaCad8]
+1   786					     ;Imprime portada
+1   787					     mov ah, 09h
+1   788					     int 21h
+1   789					     ;Obteniendo direccion de cadena
+1   790					     lea dx, [portadaCad9]
+1   791					     ;Imprime portada
+1   792					     mov ah, 09h
+1   793					     int 21h
+1   794					     ;Obteniendo direccion de cadena
+1   795					     lea dx, [portadaCad10]
+1   796					     ;Imprime portada
+1   797					     mov ah, 09h
+1   798					     int 21h
+1   799					     ;Obteniendo direccion de cadena
+1   800					     lea dx, [portadaCad11]
+1   801					     ;Imprime portada
+1   802					     mov ah, 09h
+1   803					     int 21h
+1   804					     ;Obteniendo direccion de cadena
+1   805					     lea dx, [portadaCad12]
+1   806					     ;Imprime portada
+1   807					     mov ah, 09h
+1   808					     int 21h
+1   809					     ;Obteniendo direccion de cadena
+1   810					     lea dx, [portadaCad13]
+1   811					     ;Imprime portada
+1   812					     mov ah, 09h
+1   813					     int 21h
+1   814					     ;Obteniendo direccion de cadena
+1   815					     lea dx, [portadaCad14]
+1   816					     ;Imprime portada
+1   817					     mov ah, 09h
+1   818					     int 21h
+1   819					     ;Obteniendo direccion de cadena
+1   820					     lea dx, [portadaCad15]
+1   821					     ;Imprime portada
+1   822					     mov ah, 09h
+1   823					     int 21h
+1   824					     ;Obteniendo direccion de cadena
+1   825					     lea dx, [portadaCad16]
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 16
+clkproy.ASM
+relojito
+
+
+1   826					     ;Imprime portada
+1   827					     mov ah, 09h
+1   828					     int 21h
+1   829					     ;Obteniendo direccion de cadena
+1   830					     lea dx, [portadaCad17]
+1   831					     ;Imprime portada
+1   832					     mov ah, 09h
+1   833					     int 21h
+1   834					     ;Obteniendo direccion de cadena
+1   835					     lea dx, [portadaCad18]
+1   836					     ;Imprime portada
+1   837					     mov ah, 09h
+1   838					     int 21h
+1   839					     ;Obteniendo direccion de cadena
+1   840					     lea dx, [portadaCad19]
+1   841					     ;Imprime portada
+1   842					     mov ah, 09h
+1   843					     int 21h
+1   844					     ;Obteniendo direccion de cadena
+1   845					     lea dx, [portadaCad20]
+1   846					     ;Imprime portada
+1   847					     mov ah, 09h
+1   848					     int 21h
+1   849					     ;Obteniendo direccion de cadena
+1   850					     lea dx, [portadaCad21]
+1   851					     ;Imprime portada
+1   852					     mov ah, 09h
+1   853					     int 21h
+1   854					     ;Obteniendo direccion de cadena
+1   855					     lea dx, [portadaCad22]
+1   856					     ;Imprime portada
+1   857					     mov ah, 09h
+1   858					     int 21h
+1   859					     ;Obteniendo direccion de cadena
+1   860					     lea dx, [portadaCad23]
+1   861					     ;Imprime portada
+1   862					     mov ah, 09h
+1   863					     int 21h
+1   864					     ;Obteniendo direccion de cadena
+1   865					     lea dx, [portadaCad24]
+1   866					     ;Imprime portada
+1   867					     mov ah, 09h
+1   868					     int 21h
+1   869				     endm
+1   870
+1   871				     Reloj MACRO
+1   872					     Snapshot;snapshot del tiempo
+1   873					     ObtenerDirCad;Obteniendo direccion	de cadena
+1   874
+1   875					     CastNum2Char ch; CAST de la Hora
+1   876					     CastNum2Char cl; CAST de los minutos
+1   877					     CastNum2Char dh; CAST de los segundos
+1   878					     CastNum2Char dl; CAST de las centesimas de	segundo
+1   879
+1   880					     UbicarCursor 12,36; Ubicando Cursor
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 17
+clkproy.ASM
+relojito
+
+
+1   881
+1   882					     ImprimeCadena direccionCadena; Imprime relojito
+1   883				     endm
+1   884
+1   885				     Animations	MACRO
+1   886					     Clrscr
+1   887					     Snapshot;snapshot del tiempo
+1   888					     ObtenerDirCad;Obteniendo direccion	de cadena
+1   889					     UbicarCursor 12,1;	Ubicando Cursor
+1   890
+1   891					     CastNum2Char ch; CAST de la Hora
+1   892					     mov xhor, al
+1   893					     CastNum2Char cl; CAST de los minutos
+1   894					     mov xmin, al
+1   895					     CastNum2Char dh; CAST de los segundos
+1   896					     mov xseg, al
+1   897					     CastNum2Char dl; CAST de las centesimas de	segundo
+1   898					     mov xcen, al
+1   899
+1   900					     ImprimeCadena2 xhor, xmin,	xseg, xcen, 10;	Imprime	relojito
+1   901				     endm
+    902				     include var.asm ;Incluye los archivos
+1   903				     ;Quintos Delgadillo Axel Alejandro
+1   904				     ;01/12/2023
+1   905				     ;Proyecto Relojito	- POSTCOVID
+1   906
+1   907				     ;Variables
+1   908	0000  41 51 55 49 20 54	4F+  ubica db 'AQUI TOY'
+    909	      59
+1   910	0008  48 48 3A 4D 4D 3A	53+  cadenaReloj db 'HH:MM:SS:CS$'
+    911	      53 3A 43 53 24
+1   912	0014  0000		     direccionCadena dw	0 ; w por direccion
+1   913	0016  0A 00 20 20 20 20	20+  cadRecibida db 10,0,'	   '
+    914	      20 20 20 20
+1   915	0021  48 6F 6C 61 20 6D	75+  cadImprimir db 'Hola mundo','$'
+    916	      6E 64 6F 24
+1   917	      =000A		     ten equ 10
+1   918	002C  CD		     marcoCaracter db 205 ; Caracter para el marco
+1   919	002D  0F		     marcoColor	db 15;
+1   920	002E  00		     valx db 00;
+1   921	002F  00		     xhor db 00;
+1   922	0030  00		     xmin db 00;
+1   923	0031  00		     xseg db 00;
+1   924	0032  00		     xcen db 00;
+1   925	0033  0000		     xd	dw 0000;
+1   926	0035  0000		     n dw 00;
+1   927	0037  FF FF FF FF FF FF	FF+  cadenitaa db 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255,  +
+    928	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    929	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    930	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    931	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	'$'
+    932	      FF FF FF FF FF FF	FF+
+    933	      FF FF FF FF FF FF	FF+
+    934	      FF FF FF FF FF FF	FF+
+    935	      FF FF FF FF FF FF	FF+
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 18
+clkproy.ASM
+relojito
+
+
+    936	      FF FF FF FF FF FF	FF+
+    937	      FF FF FF FF FF FF	FF+
+    938	      FF FF FF 24
+1   939
+1   940				     ;Presentación
+1   941	0088  B0 B0 B0 B0 B0 B0	B0+  portadaCad1 db 176, 176, 176, 176,	176, 176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176,+
+    942	      B0 B0 B0 B0 B0 B0	B0+  176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176,+
+    943	      B0 B0 B0 B0 B0 B0	B0+  176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176,+
+    944	      B0 B0 B0 B0 B0 B0	B0+  176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176,+
+    945	      B0 B0 B0 B0 B0 B0	B0+  176, 176, 176, 176, 176, 176, 176,	'$'
+    946	      B0 B0 B0 B0 B0 B0	B0+
+    947	      B0 B0 B0 B0 B0 B0	B0+
+    948	      B0 B0 B0 B0 B0 B0	B0+
+    949	      B0 B0 B0 B0 B0 B0	B0+
+    950	      B0 B0 B0 B0 B0 B0	B0+
+    951	      B0 B0 B0 B0 B0 B0	B0+
+    952	      B0 B0 B0 24
+1   953	00D9  B0 FF FF FF FF FF	FF+  portadaCad2 db 176, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    954	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    955	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    956	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    957	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 176,	'$'
+    958	      FF FF FF FF FF FF	FF+
+    959	      FF FF FF FF FF FF	FF+
+    960	      FF FF FF FF FF FF	FF+
+    961	      FF FF FF FF FF FF	FF+
+    962	      FF FF FF FF FF FF	FF+
+    963	      FF FF FF FF FF FF	FF+
+    964	      FF FF B0 24
+1   965	012A  B0 FF FF FF FF FF	FF+  portadaCad3 db 176, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    966	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 66,	255, 73, 255, 69, 255, 78, 255,	86,+
+    967	      FF FF FF FF FF FF	FF+  255, 69, 255, 78, 255, 73,	255, 68, 255, 79, 255, 83, 255,	255, 255, 255, 65, 255,	58, 255,   +
+    968	      FF FF FF FF FF FF	42+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, , 255, 255, 255,	255, 255, 255, 255, 255,   +
+    969	      FF 49 FF 45 FF 4E	FF+  255, 255, 255, 255, 176, '$'
+    970	      56 FF 45 FF 4E FF	49+
+    971	      FF 44 FF 4F FF 53	FF+
+    972	      FF FF FF 41 FF 3A	FF+
+    973	      FF FF FF FF FF FF	FF+
+    974	      FF FF FF ?? FF FF	FF+
+    975	      FF FF FF FF FF FF	FF+
+    976	      FF FF B0 24
+1   977	017B  B0 FF FF FF FF FF	FF+  portadaCad4 db 176, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    978	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    979	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    980	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    981	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 176,	'$'
+    982	      FF FF FF FF FF FF	FF+
+    983	      FF FF FF FF FF FF	FF+
+    984	      FF FF FF FF FF FF	FF+
+    985	      FF FF FF FF FF FF	FF+
+    986	      FF FF FF FF FF FF	FF+
+    987	      FF FF FF FF FF FF	FF+
+    988	      FF FF B0 24
+1   989	01CC  B0 FF FF FF FF FF	FF+  portadaCad5 db 176, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    990	      FF FF FF FF FF FF	FF+  255, 255, 219, 219, 219, 219, 219,	219, 219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219,+
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 19
+clkproy.ASM
+relojito
+
+
+    991	      FF FF FF FF DB DB	DB+  219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219,+
+    992	      DB DB DB DB DB DB	DB+  219, 219, 219, 219, 219, 219, 219,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+    993	      DB DB DB DB DB DB	DB+  255, 255, 255, 255, 255, 255, 176,	'$'
+    994	      DB DB DB DB DB DB	DB+
+    995	      DB DB DB DB DB DB	DB+
+    996	      DB DB DB DB DB DB	DB+
+    997	      DB DB DB DB DB FF	FF+
+    998	      FF FF FF FF FF FF	FF+
+    999	      FF FF FF FF FF FF	FF+
+   1000	      FF FF B0 24
+1  1001	021D  B0 FF FF FF FF FF	FF+  portadaCad6 db 176, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1002	      FF FF FF FF FF FF	FF+  255, 219, 219, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1003	      FF FF FF DB DB FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1004	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 219,	219, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1005	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 176,	'$'
+   1006	      FF FF FF FF FF FF	FF+
+   1007	      FF FF FF FF FF FF	FF+
+   1008	      FF FF FF FF FF FF	FF+
+   1009	      FF FF FF FF DB DB	FF+
+   1010	      FF FF FF FF FF FF	FF+
+   1011	      FF FF FF FF FF FF	FF+
+   1012	      FF FF B0 24
+1  1013	026E  B0 FF FF FF FF FF	FF+  portadaCad7 db 176, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1014	      FF FF FF FF FF FF	FF+  255, 219, 255, 255, 219, 219, 219,	255, 255, 219, 219, 219, 219, 255, 219,	255, 255, 255, 255,+
+   1015	      FF FF FF DB FF FF	DB+  255, 219, 219, 255, 255, 255, 255,	255, 219, 255, 219, 219, 219, 255, 219,	219, 219, 219, 219,+
+   1016	      DB DB FF FF DB DB	DB+  255, 255, 219, 219, 255, 255, 255,	219, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1017	      DB FF DB FF FF FF	FF+  255, 255, 255, 255, 255, 255, 176,	'$'
+   1018	      FF DB DB FF FF FF	FF+
+   1019	      FF DB FF DB DB DB	FF+
+   1020	      DB DB DB DB DB FF	FF+
+   1021	      DB DB FF FF FF DB	FF+
+   1022	      FF FF FF FF FF FF	FF+
+   1023	      FF FF FF FF FF FF	FF+
+   1024	      FF FF B0 24
+1  1025	02BF  B0 FF FF FF FF FF	FF+  portadaCad8 db 176, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1026	      FF FF FF FF FF FF	FF+  255, 219, 255, 255, 219, 255, 255,	219, 255, 219, 255, 255, 255, 255, 219,	255, 255, 255, 255,+
+   1027	      FF FF FF DB FF FF	DB+  219, 255, 255, 219, 255, 255, 255,	255, 219, 255, 255, 219, 255, 255, 255,	255, 219, 255, 255,+
+   1028	      FF FF DB FF DB FF	FF+  255, 219, 255, 255, 219, 255, 255,	219, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1029	      FF FF DB FF FF FF	FF+  255, 255, 255, 255, 255, 255, 176,	'$'
+   1030	      DB FF FF DB FF FF	FF+
+   1031	      FF DB FF FF DB FF	FF+
+   1032	      FF FF DB FF FF FF	DB+
+   1033	      FF FF DB FF FF DB	FF+
+   1034	      FF FF FF FF FF FF	FF+
+   1035	      FF FF FF FF FF FF	FF+
+   1036	      FF FF B0 24
+1  1037	0310  B0 FF FF FF FF FF	FF+  portadaCad9 db 176, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1038	      FF FF FF FF FF FF	FF+  255, 219, 255, 255, 219, 219, 219,	255, 255, 219, 219, 219, 255, 255, 219,	255, 255, 255, 255,+
+   1039	      FF FF FF DB FF FF	DB+  219, 255, 255, 219, 255, 255, 255,	255, 219, 255, 255, 219, 255, 255, 255,	255, 219, 255, 255,+
+   1040	      DB DB FF FF DB DB	DB+  255, 219, 255, 255, 219, 255, 255,	219, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1041	      FF FF DB FF FF FF	FF+  255, 255, 255, 255, 255, 255, 176,	'$'
+   1042	      DB FF FF DB FF FF	FF+
+   1043	      FF DB FF FF DB FF	FF+
+   1044	      FF FF DB FF FF FF	DB+
+   1045	      FF FF DB FF FF DB	FF+
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 20
+clkproy.ASM
+relojito
+
+
+   1046	      FF FF FF FF FF FF	FF+
+   1047	      FF FF FF FF FF FF	FF+
+   1048	      FF FF B0 24
+1  1049	0361  B0 FF FF FF FF FF	FF+  portadaCad10 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1050	      FF FF FF FF FF FF	FF+  255, 255, 219, 255, 255, 219, 255,	219, 255, 255, 219, 255, 255, 255, 255,	219, 255, 255, 255,+
+   1051	      FF FF FF DB FF FF	DB+  255, 219, 255, 255, 219, 255, 219,	255, 255, 219, 255, 255, 219, 255, 255,	255, 255, 219, 255,+
+   1052	      FF DB FF FF DB FF	FF+  255, 255, 219, 255, 255, 219, 255,	255, 219, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1053	      FF FF DB FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1054	      DB FF FF DB FF DB	FF+
+   1055	      FF DB FF FF DB FF	FF+
+   1056	      FF FF DB FF FF FF	DB+
+   1057	      FF FF DB FF FF DB	FF+
+   1058	      FF FF FF FF FF FF	FF+
+   1059	      FF FF FF FF FF FF	FF+
+   1060	      FF FF B0 24
+1  1061	03B2  B0 FF FF FF FF FF	FF+  portadaCad11 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1062	      FF FF FF FF FF FF	FF+  255, 255, 219, 255, 255, 219, 255,	255, 219, 255, 219, 219, 219, 219, 255,	219, 219, 219, 219,+
+   1063	      FF FF FF DB FF FF	DB+  255, 255, 219, 219, 255, 255, 255,	219, 219, 255, 255, 219, 219, 219, 255,	255, 255, 219, 255,+
+   1064	      FF FF DB FF DB DB	DB+  255, 255, 255, 219, 219, 255, 255,	255, 219, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1065	      DB FF DB DB DB DB	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1066	      FF DB DB FF FF FF	DB+
+   1067	      DB FF FF DB DB DB	FF+
+   1068	      FF FF DB FF FF FF	FF+
+   1069	      DB DB FF FF FF DB	FF+
+   1070	      FF FF FF FF FF FF	FF+
+   1071	      FF FF FF FF FF FF	FF+
+   1072	      FF FF B0 24
+1  1073	0403  B0 FF FF FF FF FF	FF+  portadaCad12 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1074	      FF FF FF FF FF FF	FF+  255, 255, 219, 219, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1075	      FF FF FF DB DB FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1076	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	219, 219, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1077	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1078	      FF FF FF FF FF FF	FF+
+   1079	      FF FF FF FF FF FF	FF+
+   1080	      FF FF FF FF FF FF	FF+
+   1081	      FF FF FF FF DB DB	FF+
+   1082	      FF FF FF FF FF FF	FF+
+   1083	      FF FF FF FF FF FF	FF+
+   1084	      FF FF B0 24
+1  1085	0454  B0 FF FF FF FF FF	FF+  portadaCad13 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1086	      FF FF FF FF FF FF	FF+  255, 255, 255, 219, 219, 219, 219,	219, 219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219,+
+   1087	      FF FF FF FF DB DB	DB+  219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219,+
+   1088	      DB DB DB DB DB DB	DB+  219, 219, 219, 219, 219, 219, 219,	219, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1089	      DB DB DB DB DB DB	DB+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1090	      DB DB DB DB DB DB	DB+
+   1091	      DB DB DB DB DB DB	DB+
+   1092	      DB DB DB DB DB DB	DB+
+   1093	      DB DB DB DB DB FF	FF+
+   1094	      FF FF FF FF FF FF	FF+
+   1095	      FF FF FF FF FF FF	FF+
+   1096	      FF FF B0 24
+1  1097	04A5  B0 FF FF FF FF FF	FF+  portadaCad14 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1098	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1099	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1100	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 21
+clkproy.ASM
+relojito
+
+
+   1101	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1102	      FF FF FF FF FF FF	FF+
+   1103	      FF FF FF FF FF FF	FF+
+   1104	      FF FF FF FF FF FF	FF+
+   1105	      FF FF FF FF FF FF	FF+
+   1106	      FF FF FF FF FF FF	FF+
+   1107	      FF FF FF FF FF FF	FF+
+   1108	      FF FF B0 24
+1  1109	04F6  B0 FF FF FF FF FF	FF+  portadaCad15 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1110	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1111	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1112	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1113	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1114	      FF FF FF FF FF FF	FF+
+   1115	      FF FF FF FF FF FF	FF+
+   1116	      FF FF FF FF FF FF	FF+
+   1117	      FF FF FF FF FF FF	FF+
+   1118	      FF FF FF FF FF FF	FF+
+   1119	      FF FF FF FF FF FF	FF+
+   1120	      FF FF B0 24
+1  1121	0547  B0 FF FF FF FF FF	FF+  portadaCad16 db 176, 255, 255, 255, 255, 255, 255,	255, 80, 255, 82, 255, 69, 255,	83, 255,   +
+   1122	      FF 50 FF 52 FF 45	FF+  73, 255, 79, 255, 78, 255,	65, 255, 255, 255, 34, 255, 69,	255, 83, 255, 80, 255, 65, 255,	67,+
+   1123	      53 FF 49 FF 4F FF	4E+  255, 73, 255, 79, 255, 34,	255, 255, 255, 80, 255,	65, 255, 82, 255, 65, 255, 255,	255, 67,   +
+   1124	      FF 41 FF FF FF 22	FF+  255, 79, 255, 78, 255, 84,	255, 73, 255, 78, 255, 85, 255,	65, 255, 82, 255, 255, 255, 255,   +
+   1125	      45 FF 53 FF 50 FF	41+  255, 255, 176, '$'
+   1126	      FF 43 FF 49 FF 4F	FF+
+   1127	      22 FF FF FF 50 FF	41+
+   1128	      FF 52 FF 41 FF FF	FF+
+   1129	      43 FF 4F FF 4E FF	54+
+   1130	      FF 49 FF 4E FF 55	FF+
+   1131	      41 FF 52 FF FF FF	FF+
+   1132	      FF FF B0 24
+1  1133	0598  B0 FF FF FF FF FF	FF+  portadaCad17 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1134	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1135	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1136	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1137	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1138	      FF FF FF FF FF FF	FF+
+   1139	      FF FF FF FF FF FF	FF+
+   1140	      FF FF FF FF FF FF	FF+
+   1141	      FF FF FF FF FF FF	FF+
+   1142	      FF FF FF FF FF FF	FF+
+   1143	      FF FF FF FF FF FF	FF+
+   1144	      FF FF B0 24
+1  1145	05E9  B0 FF FF FF FF FF	FF+  portadaCad18 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1146	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 219, 219, 219,	219, 219, 219, 219,+
+   1147	      FF FF FF FF FF FF	FF+  219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219,+
+   1148	      FF FF FF FF FF FF	DB+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1149	      DB DB DB DB DB DB	DB+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1150	      DB DB DB DB DB DB	DB+
+   1151	      DB DB DB DB DB DB	DB+
+   1152	      DB DB DB DB FF FF	FF+
+   1153	      FF FF FF FF FF FF	FF+
+   1154	      FF FF FF FF FF FF	FF+
+   1155	      FF FF FF FF FF FF	FF+
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 22
+clkproy.ASM
+relojito
+
+
+   1156	      FF FF B0 24
+1  1157	063A  B0 FF FF FF FF FF	FF+  portadaCad19 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1158	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 219, 219, 255, 255,	255, 255, 255, 255,+
+   1159	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 219,+
+   1160	      FF FF FF FF FF DB	DB+  219, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1161	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1162	      FF FF FF FF FF FF	FF+
+   1163	      FF FF FF FF FF FF	FF+
+   1164	      FF FF FF DB DB FF	FF+
+   1165	      FF FF FF FF FF FF	FF+
+   1166	      FF FF FF FF FF FF	FF+
+   1167	      FF FF FF FF FF FF	FF+
+   1168	      FF FF B0 24
+1  1169	068B  B0 FF FF FF FF FF	FF+  portadaCad20 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1170	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 219, 255, 255, 255,	255, 255, 255, 255,+
+   1171	      FF FF FF FF FF FF	FF+  255, 83, 255, 80, 255, 65,	255, 67, 255, 69, 255, 255, 255, 255, 255, 255,	255, 255, 255, 219,+
+   1172	      FF FF FF FF FF DB	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1173	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 176,	'$'
+   1174	      53 FF 50 FF 41 FF	43+
+   1175	      FF 45 FF FF FF FF	FF+
+   1176	      FF FF FF FF DB FF	FF+
+   1177	      FF FF FF FF FF FF	FF+
+   1178	      FF FF FF FF FF FF	FF+
+   1179	      FF FF FF FF FF FF	FF+
+   1180	      FF FF B0 24
+1  1181	06DC  B0 FF FF FF FF FF	FF+  portadaCad21 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1182	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 219, 219, 255, 255,	255, 255, 255, 255,+
+   1183	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 219,+
+   1184	      FF FF FF FF FF DB	DB+  219, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1185	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1186	      FF FF FF FF FF FF	FF+
+   1187	      FF FF FF FF FF FF	FF+
+   1188	      FF FF FF DB DB FF	FF+
+   1189	      FF FF FF FF FF FF	FF+
+   1190	      FF FF FF FF FF FF	FF+
+   1191	      FF FF FF FF FF FF	FF+
+   1192	      FF FF B0 24
+1  1193	072D  B0 FF FF FF FF FF	FF+  portadaCad22 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1194	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 219, 219, 219,	219, 219, 219, 219,+
+   1195	      FF FF FF FF FF FF	FF+  219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219, 219, 219, 219, 219,	219, 219, 219, 219,+
+   1196	      FF FF FF FF FF FF	DB+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1197	      DB DB DB DB DB DB	DB+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1198	      DB DB DB DB DB DB	DB+
+   1199	      DB DB DB DB DB DB	DB+
+   1200	      DB DB DB DB FF FF	FF+
+   1201	      FF FF FF FF FF FF	FF+
+   1202	      FF FF FF FF FF FF	FF+
+   1203	      FF FF FF FF FF FF	FF+
+   1204	      FF FF B0 24
+1  1205	077E  B0 FF FF FF FF FF	FF+  portadaCad23 db 176, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	   +
+   1206	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1207	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1208	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255, 255, 255, 255, 255,	255, 255, 255, 255,+
+   1209	      FF FF FF FF FF FF	FF+  255, 255, 255, 255, 255, 255, 255,	176, '$'
+   1210	      FF FF FF FF FF FF	FF+
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 23
+clkproy.ASM
+relojito
+
+
+   1211	      FF FF FF FF FF FF	FF+
+   1212	      FF FF FF FF FF FF	FF+
+   1213	      FF FF FF FF FF FF	FF+
+   1214	      FF FF FF FF FF FF	FF+
+   1215	      FF FF FF FF FF FF	FF+
+   1216	      FF FF B0 24
+1  1217	07CF  B0 B0 B0 B0 B0 B0	B0+  portadaCad24 db 176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176, 176, 176, 176, 176,	   +
+   1218	      B0 B0 B0 B0 B0 B0	B0+  176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176,+
+   1219	      B0 B0 B0 B0 B0 B0	B0+  176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176,+
+   1220	      B0 B0 B0 B0 B0 B0	B0+  176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176, 176, 176, 176, 176,	176, 176, 176, 176,+
+   1221	      B0 B0 B0 B0 B0 B0	B0+  176, 176, 176, 176, 176, 176, 176,	176, '$'
+   1222	      B0 B0 B0 B0 B0 B0	B0+
+   1223	      B0 B0 B0 B0 B0 B0	B0+
+   1224	      B0 B0 B0 B0 B0 B0	B0+
+   1225	      B0 B0 B0 B0 B0 B0	B0+
+   1226	      B0 B0 B0 B0 B0 B0	B0+
+   1227	      B0 B0 B0 B0 B0 B0	B0+
+   1228	      B0 B0 B0 24
+1  1229
+   1230
+   1231				     ;Main
+   1232	0820			     .code
+   1233
+   1234	0000			     Principal	 proc far ;Programa proncipal
+   1235					     ;Segmento de datos
+   1236	0000  B8 0000s			     mov ax, @data
+   1237	0003  8E D8			     mov ds, ax
+   1238	0005  8E C0			     mov es, ax
+   1239
+   1240					     ; Limpia la pantalla
+   1241					 Clrscr
+1  1242	0007  B4 0F			 mov ah, 0fh	  ; Limpia pantalla
+1  1243	0009  CD 10			 int 10h
+1  1244	000B  B4 00			 mov ah, 0
+1  1245	000D  CD 10			 int 10h
+   1246
+   1247					     ;Imprimir cadena de presentación
+   1248					     Portada
+1  1249	000F  BA 0088r			     lea dx, [portadaCad1]
+1  1250	0012  B4 09			     mov ah, 09h
+1  1251	0014  CD 21			     int 21h
+1  1252	0016  BA 00D9r			     lea dx, [portadaCad2]
+1  1253	0019  B4 09			     mov ah, 09h
+1  1254	001B  CD 21			     int 21h
+1  1255	001D  BA 012Ar			     lea dx, [portadaCad3]
+1  1256	0020  B4 09			     mov ah, 09h
+1  1257	0022  CD 21			     int 21h
+1  1258	0024  BA 017Br			     lea dx, [portadaCad4]
+1  1259	0027  B4 09			     mov ah, 09h
+1  1260	0029  CD 21			     int 21h
+1  1261	002B  BA 01CCr			     lea dx, [portadaCad5]
+1  1262	002E  B4 09			     mov ah, 09h
+1  1263	0030  CD 21			     int 21h
+1  1264	0032  BA 021Dr			     lea dx, [portadaCad6]
+1  1265	0035  B4 09			     mov ah, 09h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 24
+clkproy.ASM
+relojito
+
+
+1  1266	0037  CD 21			     int 21h
+1  1267	0039  BA 026Er			     lea dx, [portadaCad7]
+1  1268	003C  B4 09			     mov ah, 09h
+1  1269	003E  CD 21			     int 21h
+1  1270	0040  BA 02BFr			     lea dx, [portadaCad8]
+1  1271	0043  B4 09			     mov ah, 09h
+1  1272	0045  CD 21			     int 21h
+1  1273	0047  BA 0310r			     lea dx, [portadaCad9]
+1  1274	004A  B4 09			     mov ah, 09h
+1  1275	004C  CD 21			     int 21h
+1  1276	004E  BA 0361r			     lea dx, [portadaCad10]
+1  1277	0051  B4 09			     mov ah, 09h
+1  1278	0053  CD 21			     int 21h
+1  1279	0055  BA 03B2r			     lea dx, [portadaCad11]
+1  1280	0058  B4 09			     mov ah, 09h
+1  1281	005A  CD 21			     int 21h
+1  1282	005C  BA 0403r			     lea dx, [portadaCad12]
+1  1283	005F  B4 09			     mov ah, 09h
+1  1284	0061  CD 21			     int 21h
+1  1285	0063  BA 0454r			     lea dx, [portadaCad13]
+1  1286	0066  B4 09			     mov ah, 09h
+1  1287	0068  CD 21			     int 21h
+1  1288	006A  BA 04A5r			     lea dx, [portadaCad14]
+1  1289	006D  B4 09			     mov ah, 09h
+1  1290	006F  CD 21			     int 21h
+1  1291	0071  BA 04F6r			     lea dx, [portadaCad15]
+1  1292	0074  B4 09			     mov ah, 09h
+1  1293	0076  CD 21			     int 21h
+1  1294	0078  BA 0547r			     lea dx, [portadaCad16]
+1  1295	007B  B4 09			     mov ah, 09h
+1  1296	007D  CD 21			     int 21h
+1  1297	007F  BA 0598r			     lea dx, [portadaCad17]
+1  1298	0082  B4 09			     mov ah, 09h
+1  1299	0084  CD 21			     int 21h
+1  1300	0086  BA 05E9r			     lea dx, [portadaCad18]
+1  1301	0089  B4 09			     mov ah, 09h
+1  1302	008B  CD 21			     int 21h
+1  1303	008D  BA 063Ar			     lea dx, [portadaCad19]
+1  1304	0090  B4 09			     mov ah, 09h
+1  1305	0092  CD 21			     int 21h
+1  1306	0094  BA 068Br			     lea dx, [portadaCad20]
+1  1307	0097  B4 09			     mov ah, 09h
+1  1308	0099  CD 21			     int 21h
+1  1309	009B  BA 06DCr			     lea dx, [portadaCad21]
+1  1310	009E  B4 09			     mov ah, 09h
+1  1311	00A0  CD 21			     int 21h
+1  1312	00A2  BA 072Dr			     lea dx, [portadaCad22]
+1  1313	00A5  B4 09			     mov ah, 09h
+1  1314	00A7  CD 21			     int 21h
+1  1315	00A9  BA 077Er			     lea dx, [portadaCad23]
+1  1316	00AC  B4 09			     mov ah, 09h
+1  1317	00AE  CD 21			     int 21h
+1  1318	00B0  BA 07CFr			     lea dx, [portadaCad24]
+1  1319	00B3  B4 09			     mov ah, 09h
+1  1320	00B5  CD 21			     int 21h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 25
+clkproy.ASM
+relojito
+
+
+   1321					     ;Esperar espacio
+   1322					     WaitSpace
+1  1323	00B7				     space:
+1  1324	00B7  E4 60			     in	al,60h ; ir por	lo que hay en el 60h y ponerlo en el registro al
+1  1325	00B9  3C 39			     cmp al, 57;
+1  1326	00BB  75 FA			     jne space
+   1327
+   1328					     ;Limpiar pantalla para imprir el reloj
+   1329					     Clrscr
+1  1330	00BD  B4 0F			 mov ah, 0fh	  ; Limpia pantalla
+1  1331	00BF  CD 10			 int 10h
+1  1332	00C1  B4 00			 mov ah, 0
+1  1333	00C3  CD 10			 int 10h
+   1334
+   1335					     ;Imprimiendo marco
+   1336					     Marco 10, 34, 15, 5
+1  1337	00C5  B4 02			     mov ah,02h
+1  1338	00C7  B6 0A			     mov dh,10 ;renglon	10
+1  1339	00C9  B2 22			     mov dl,34 ;columna	34
+1  1340	00CB  CD 10			     int 10h
+1  1341	00CD  BA 00C9			 mov dx, 201
+1  1342	00D0  B4 02			     mov ah,02h
+1  1343	00D2  CD 21			 int 21h
+1  1344	00D4  B9 000D			     mov cx, 15-2 ; Longitud del marco superior
+1  1345	00D7  BA 00CD			     mov dx, 205
+1  1346	00DA				     partesup:
+1  1347	00DA  B4 02			     mov ah,02h
+1  1348	00DC  CD 21			     int 21h
+1  1349	00DE  E2 FA			     loop partesup
+1  1350	00E0  BA 00BB			 mov dx, 187
+1  1351	00E3  B4 02			     mov ah,02h
+1  1352	00E5  CD 21			 int 21h
+1  1353	00E7  B9 0003			     mov cx, 5-2
+1  1354	00EA  B3 0A			     mov bl, 10
+1  1355	00EC				     interna:
+1  1356	00EC  FE C3			     inc bl
+1  1357	00EE  B4 02			     mov ah,02h
+1  1358	00F0  8A F3			     mov dh,bl ;renglon
+1  1359	00F2  B2 22			     mov dl,34 ;columna
+1  1360	00F4  CD 10			     int 10h
+1  1361	00F6  BA 00BA			 mov dx, 186
+1  1362	00F9  B4 02			     mov ah,02h
+1  1363	00FB  CD 21			 int 21h
+1  1364	00FD  B4 02			     mov ah,02h
+1  1365	00FF  8A F3			     mov dh,bl ;renglon
+1  1366	0101  B2 30			     mov dl,34+15-1 ;columna
+1  1367	0103  CD 10			     int 10h
+1  1368	0105  BA 00BA			 mov dx, 186
+1  1369	0108  B4 02			     mov ah,02h
+1  1370	010A  CD 21			 int 21h
+1  1371	010C  E2 DE			     loop interna
+1  1372	010E  FE C3			     inc bl
+1  1373	0110  8A F3			     mov dh,bl ;renglon
+1  1374	0112  B2 22			     mov dl,34 ;columna
+1  1375	0114  CD 10			     int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 26
+clkproy.ASM
+relojito
+
+
+1  1376	0116  BA 00C8			 mov dx, 200
+1  1377	0119  B4 02			     mov ah,02h
+1  1378	011B  CD 21			 int 21h
+1  1379	011D  B9 000D			     mov cx, 15-2     ;	Longitud del marco superior
+1  1380	0120  BA 00CD			     mov dx, 205
+1  1381	0123				     parteinf:
+1  1382	0123  B4 02			     mov ah,02h
+1  1383	0125  CD 21			     int 21h
+1  1384	0127  E2 FA			     loop parteinf
+1  1385	0129  BA 00BC			 mov dx, 188
+1  1386	012C  B4 02			     mov ah,02h
+1  1387	012E  CD 21			 int 21h
+   1388
+   1389					     ;Se encarga de limpiar los	registros
+   1390					     LimpiaReg
+1  1391	0130  33 C0			     xor ax,ax ;Limpia registro	AX
+1  1392	0132  33 DB			     xor bx,bx
+1  1393	0134  33 C9			     xor cx,cx
+1  1394	0136  33 D2			     xor dx,dx
+   1395
+   1396				     ;Implementando relojito
+   1397	0138			     animal:
+   1398					     Reloj ;Imprime el reloj
+1  1399					     Snapshot;snapshot del tiempo
+2  1400	0138  B4 2C			     mov ah,2ch
+2  1401	013A  CD 21			     int 21h
+1  1402					     ObtenerDirCad;Obteniendo direccion	de cadena
+2  1403	013C  BE 0008r			     lea si,[cadenaReloj]
+2  1404	013F  89 36 0014r		     mov [direccionCadena],si
+1  1405					     CastNum2Char ch; CAST de la Hora
+2  1406	0143  33 C0			     xor ax,ax
+2  1407	0145  8A C5			     mov al,ch ; Hora ch
+2  1408	0147  B3 0A			     mov bl,ten
+2  1409	0149  F6 F3			     div bl
+2  1410	014B  35 3030			     xor ax,3030h
+2  1411	014E  88 04			     mov [si], al
+2  1412	0150  88 64 01			     mov [si +1], ah
+2  1413	0153  83 C6 03			     add si, 3
+1  1414					     CastNum2Char cl; CAST de los minutos
+2  1415	0156  33 C0			     xor ax,ax
+2  1416	0158  8A C1			     mov al,cl ; Hora ch
+2  1417	015A  B3 0A			     mov bl,ten
+2  1418	015C  F6 F3			     div bl
+2  1419	015E  35 3030			     xor ax,3030h
+2  1420	0161  88 04			     mov [si], al
+2  1421	0163  88 64 01			     mov [si +1], ah
+2  1422	0166  83 C6 03			     add si, 3
+1  1423					     CastNum2Char dh; CAST de los segundos
+2  1424	0169  33 C0			     xor ax,ax
+2  1425	016B  8A C6			     mov al,dh ; Hora ch
+2  1426	016D  B3 0A			     mov bl,ten
+2  1427	016F  F6 F3			     div bl
+2  1428	0171  35 3030			     xor ax,3030h
+2  1429	0174  88 04			     mov [si], al
+2  1430	0176  88 64 01			     mov [si +1], ah
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 27
+clkproy.ASM
+relojito
+
+
+2  1431	0179  83 C6 03			     add si, 3
+1  1432					     CastNum2Char dl; CAST de las centesimas de	segundo
+2  1433	017C  33 C0			     xor ax,ax
+2  1434	017E  8A C2			     mov al,dl ; Hora ch
+2  1435	0180  B3 0A			     mov bl,ten
+2  1436	0182  F6 F3			     div bl
+2  1437	0184  35 3030			     xor ax,3030h
+2  1438	0187  88 04			     mov [si], al
+2  1439	0189  88 64 01			     mov [si +1], ah
+2  1440	018C  83 C6 03			     add si, 3
+1  1441					     UbicarCursor 12,36; Ubicando Cursor
+2  1442	018F  B4 02			     mov ah,02h	;Da el valor a "ah" para convocar la interrupción "int	10h"
+2  1443	0191  B7 00			     mov bh, 0 ;pag
+2  1444	0193  B6 0C			     mov dh,12 ;renglon
+2  1445	0195  B2 24			     mov dl,36 ;columna
+2  1446	0197  CD 10			     int 10h
+1  1447					     ImprimeCadena direccionCadena; Imprime relojito
+2  1448	0199  8B 16 0014r		     mov dx, direccionCadena ;Pone en dx el valor a imprimir
+2  1449	019D  B4 09			     mov ah,09h	;Da el valor a "ah" para llamar	a la interrupción
+2  1450	019F  CD 21			     int 21h ;llama a la interrupción
+   1451	01A1  E4 60			     in	al,60h ; ir por	lo que hay en el 60h y ponerlo en el registro al
+   1452	01A3  3C 30			     cmp al, 30h ;Compara los datos para ver cuando se presiona	una tecla
+   1453	01A5  74 1E			     je	case1 ;Si es cierto, salta al caso1 donde lo redirige a	la función
+   1454	01A7  3C 2F			     cmp al, 2fh
+   1455	01A9  74 1F			     je	case2
+   1456	01AB  3C 13			     cmp al, 13h
+   1457	01AD  74 20			     je	case3
+   1458					     ;cmp al, 18h
+   1459					     ;je case4
+   1460	01AF  3C 1E			     cmp al, 1Eh
+   1461	01B1  74 26			     je	case5
+   1462	01B3  FE C8			     dec al
+   1463	01B5  75 81			     jnz animal
+   1464
+   1465	01B7				     ex:
+   1466					     Clrscr; Si	se presiona el esc limpia la pantalla y	termina	el programa
+1  1467	01B7  B4 0F			 mov ah, 0fh	  ; Limpia pantalla
+1  1468	01B9  CD 10			 int 10h
+1  1469	01BB  B4 00			 mov ah, 0
+1  1470	01BD  CD 10			 int 10h
+   1471
+   1472	01BF  B4 4C			     mov ah,04ch ; cede	el control del programa	al sistema operativo
+   1473	01C1  B0 00			     mov al,0
+   1474	01C3  CD 21			     int 21h
+   1475	01C5			     Principal	endp
+   1476
+   1477	01C5			     case1:;Realiza un salto largo a la	etiqueta para cambiar el color
+   1478	01C5  EB 17 90 90 90	     jmp far ptr cambioAzul
+   1479	01CA			     case2:
+   1480	01CA  E9 00E8 90 90	     jmp far ptr cambioVerde
+   1481	01CF			     case3:
+   1482	01CF  E9 01BA 90 90	     jmp far ptr cambioRojo
+   1483	01D4			     case4:
+   1484	01D4  E9 028C 90 90	     jmp far ptr cambioNegro
+   1485	01D9			     case5:
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 28
+clkproy.ASM
+relojito
+
+
+   1486	01D9  E9 035E 90 90	     jmp far ptr animation
+   1487
+   1488	01DE			     cambioAzul:;Etiqueta de cambio de color
+   1489					     MarcoCol 10, 34, 15, 5, 01eh ;Cambia el marco de color con	las dimensiones	y	   +
+   1490				     especificando el color
+1  1491	01DE  B4 02			     mov ah,02h
+1  1492	01E0  B6 0A			     mov dh,10 ;renglon	10
+1  1493	01E2  B2 22			     mov dl,34 ;columna	34
+1  1494	01E4  CD 10			     int 10h
+1  1495					     LimpiaReg
+2  1496	01E6  33 C0			     xor ax,ax ;Limpia registro	AX
+2  1497	01E8  33 DB			     xor bx,bx
+2  1498	01EA  33 C9			     xor cx,cx
+2  1499	01EC  33 D2			     xor dx,dx
+1  1500	01EE  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1501	01F0  B7 00			     mov bh, 00	;Página
+1  1502	01F2  B3 1E			     mov bl, 01eh ;Color Azul
+1  1503	01F4  B9 0001			     mov cx, 1 ;N de veces
+1  1504	01F7  B0 C9			 mov al, 201 ;Caracter a escribir
+1  1505	01F9  CD 10			 int 10h
+1  1506	01FB  B4 02			     mov ah,02h
+1  1507	01FD  B6 0A			     mov dh,10 ;renglon	10
+1  1508	01FF  B2 23			     mov dl,34+1 ;columna 34
+1  1509	0201  CD 10			     int 10h
+1  1510	0203  B4 09			     mov ah, 09h
+1  1511	0205  B7 00			     mov bh, 00
+1  1512	0207  B3 1E			     mov bl, 01eh
+1  1513	0209  B9 000D			     mov cx, 15-2
+1  1514	020C  B0 CD			     mov al, 205
+1  1515	020E  CD 10			     int 10h
+1  1516	0210  B4 02			     mov ah,02h
+1  1517	0212  B6 0A			     mov dh,10 ;renglon	10
+1  1518	0214  B2 30			     mov dl,34+15-1 ;columna 34
+1  1519	0216  CD 10			     int 10h
+1  1520	0218  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1521	021A  B7 00			     mov bh, 00	;Página
+1  1522	021C  B3 1E			     mov bl, 01eh ;Color Azul
+1  1523	021E  B9 0001			     mov cx, 1 ;N de veces
+1  1524	0221  B0 BB			 mov al, 187 ;Caracter a escribir
+1  1525	0223  CD 10			 int 10h
+1  1526	0225  B9 0003			     mov cx, 5-2
+1  1527	0228  C6 06 002Er 0A		     mov valx, 10
+1  1528	022D				     interna2:
+1  1529	022D  FE 06 002Er		     inc valx
+1  1530	0231  B4 02			     mov ah,02h
+1  1531	0233  8A 36 002Er		     mov dh,valx ;renglon
+1  1532	0237  B2 22			     mov dl,34 ;columna
+1  1533	0239  CD 10			     int 10h
+1  1534	023B  8B D1			     mov dx,cx
+1  1535	023D  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1536	023F  B7 00			     mov bh, 00	;Página
+1  1537	0241  B3 1E			     mov bl, 01eh ;Color Azul
+1  1538	0243  B9 0001			     mov cx, 1 ;N de veces
+1  1539	0246  B0 BA			 mov al, 186 ;Caracter a escribir
+1  1540	0248  CD 10			 int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 29
+clkproy.ASM
+relojito
+
+
+1  1541	024A  8B CA			     mov cx,dx
+1  1542	024C  B4 02			     mov ah,02h
+1  1543	024E  8A 36 002Er		     mov dh,valx ;renglon
+1  1544	0252  B2 30			     mov dl,34+15-1 ;columna
+1  1545	0254  CD 10			     int 10h
+1  1546	0256  8B D1			     mov dx,cx
+1  1547	0258  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1548	025A  B7 00			     mov bh, 00	;Página
+1  1549	025C  B3 1E			     mov bl, 01eh ;Color Azul
+1  1550	025E  B9 0001			     mov cx, 1 ;N de veces
+1  1551	0261  B0 BA			 mov al, 186 ;Caracter a escribir
+1  1552	0263  CD 10			 int 10h
+1  1553	0265  8B CA			     mov cx,dx
+1  1554	0267  E2 C4			     loop interna2
+1  1555	0269  FE 06 002Er		     inc valx
+1  1556	026D  B4 02			     mov ah, 02h
+1  1557	026F  8A 36 002Er		     mov dh,valx ;renglon
+1  1558	0273  B2 22			     mov dl,34 ;columna
+1  1559	0275  CD 10			     int 10h
+1  1560	0277  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1561	0279  B7 00			     mov bh, 00	;Página
+1  1562	027B  B3 1E			     mov bl, 01eh ;Color Azul
+1  1563	027D  B9 0001			     mov cx, 1 ;N de veces
+1  1564	0280  B0 C8			 mov al, 200 ;Caracter a escribir
+1  1565	0282  CD 10			 int 10h
+1  1566	0284  B4 02			     mov ah,02h
+1  1567	0286  8A 36 002Er		     mov dh,valx ;renglon 10
+1  1568	028A  B2 23			     mov dl,34+1 ;columna 34
+1  1569	028C  CD 10			     int 10h
+1  1570	028E  B4 09			     mov ah, 09h
+1  1571	0290  B7 00			     mov bh, 00
+1  1572	0292  B3 1E			     mov bl, 01eh
+1  1573	0294  B9 000D			     mov cx, 15-2
+1  1574	0297  B0 CD			     mov al, 205
+1  1575	0299  CD 10			     int 10h
+1  1576	029B  B4 02			     mov ah,02h
+1  1577	029D  8A 36 002Er		     mov dh,valx ;renglon 10
+1  1578	02A1  B2 30			     mov dl,34+15-1 ;columna 34
+1  1579	02A3  CD 10			     int 10h
+1  1580	02A5  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1581	02A7  B7 00			     mov bh, 00	;Página
+1  1582	02A9  B3 1E			     mov bl, 01eh ;Color Azul
+1  1583	02AB  B9 0001			     mov cx, 1 ;N de veces
+1  1584	02AE  B0 BC			 mov al, 188 ;Caracter a escribir
+1  1585	02B0  CD 10			 int 10h
+   1586	02B2  E9 FE83			     jmp far ptr animal
+   1587	02B5			     cambioVerde:
+   1588					     MarcoCol2 10, 34, 15, 5, 027h
+1  1589	02B5  B4 02			     mov ah,02h
+1  1590	02B7  B6 0A			     mov dh,10 ;renglon	10
+1  1591	02B9  B2 22			     mov dl,34 ;columna	34
+1  1592	02BB  CD 10			     int 10h
+1  1593					     LimpiaReg
+2  1594	02BD  33 C0			     xor ax,ax ;Limpia registro	AX
+2  1595	02BF  33 DB			     xor bx,bx
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 30
+clkproy.ASM
+relojito
+
+
+2  1596	02C1  33 C9			     xor cx,cx
+2  1597	02C3  33 D2			     xor dx,dx
+1  1598	02C5  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1599	02C7  B7 00			     mov bh, 00	;Página
+1  1600	02C9  B3 27			     mov bl, 027h ;Color Azul
+1  1601	02CB  B9 0001			     mov cx, 1 ;N de veces
+1  1602	02CE  B0 C9			 mov al, 201 ;Caracter a escribir
+1  1603	02D0  CD 10			 int 10h
+1  1604	02D2  B4 02			     mov ah,02h
+1  1605	02D4  B6 0A			     mov dh,10 ;renglon	10
+1  1606	02D6  B2 23			     mov dl,34+1 ;columna 34
+1  1607	02D8  CD 10			     int 10h
+1  1608	02DA  B4 09			     mov ah, 09h
+1  1609	02DC  B7 00			     mov bh, 00
+1  1610	02DE  B3 27			     mov bl, 027h
+1  1611	02E0  B9 000D			     mov cx, 15-2
+1  1612	02E3  B0 CD			     mov al, 205
+1  1613	02E5  CD 10			     int 10h
+1  1614	02E7  B4 02			     mov ah,02h
+1  1615	02E9  B6 0A			     mov dh,10 ;renglon	10
+1  1616	02EB  B2 30			     mov dl,34+15-1 ;columna 34
+1  1617	02ED  CD 10			     int 10h
+1  1618	02EF  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1619	02F1  B7 00			     mov bh, 00	;Página
+1  1620	02F3  B3 27			     mov bl, 027h ;Color Azul
+1  1621	02F5  B9 0001			     mov cx, 1 ;N de veces
+1  1622	02F8  B0 BB			 mov al, 187 ;Caracter a escribir
+1  1623	02FA  CD 10			 int 10h
+1  1624	02FC  B9 0003			     mov cx, 5-2
+1  1625	02FF  C6 06 002Er 0A		     mov valx, 10
+1  1626	0304				     interna3:
+1  1627	0304  FE 06 002Er		     inc valx
+1  1628	0308  B4 02			     mov ah,02h
+1  1629	030A  8A 36 002Er		     mov dh,valx ;renglon
+1  1630	030E  B2 22			     mov dl,34 ;columna
+1  1631	0310  CD 10			     int 10h
+1  1632	0312  8B D1			     mov dx,cx
+1  1633	0314  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1634	0316  B7 00			     mov bh, 00	;Página
+1  1635	0318  B3 27			     mov bl, 027h ;Color Azul
+1  1636	031A  B9 0001			     mov cx, 1 ;N de veces
+1  1637	031D  B0 BA			 mov al, 186 ;Caracter a escribir
+1  1638	031F  CD 10			 int 10h
+1  1639	0321  8B CA			     mov cx,dx
+1  1640	0323  B4 02			     mov ah,02h
+1  1641	0325  8A 36 002Er		     mov dh,valx ;renglon
+1  1642	0329  B2 30			     mov dl,34+15-1 ;columna
+1  1643	032B  CD 10			     int 10h
+1  1644	032D  8B D1			     mov dx,cx
+1  1645	032F  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1646	0331  B7 00			     mov bh, 00	;Página
+1  1647	0333  B3 27			     mov bl, 027h ;Color Azul
+1  1648	0335  B9 0001			     mov cx, 1 ;N de veces
+1  1649	0338  B0 BA			 mov al, 186 ;Caracter a escribir
+1  1650	033A  CD 10			 int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 31
+clkproy.ASM
+relojito
+
+
+1  1651	033C  8B CA			     mov cx,dx
+1  1652	033E  E2 C4			     loop interna3
+1  1653	0340  FE 06 002Er		     inc valx
+1  1654	0344  B4 02			     mov ah, 02h
+1  1655	0346  8A 36 002Er		     mov dh,valx ;renglon
+1  1656	034A  B2 22			     mov dl,34 ;columna
+1  1657	034C  CD 10			     int 10h
+1  1658	034E  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1659	0350  B7 00			     mov bh, 00	;Página
+1  1660	0352  B3 27			     mov bl, 027h ;Color Azul
+1  1661	0354  B9 0001			     mov cx, 1 ;N de veces
+1  1662	0357  B0 C8			 mov al, 200 ;Caracter a escribir
+1  1663	0359  CD 10			 int 10h
+1  1664	035B  B4 02			     mov ah,02h
+1  1665	035D  8A 36 002Er		     mov dh,valx ;renglon 10
+1  1666	0361  B2 23			     mov dl,34+1 ;columna 34
+1  1667	0363  CD 10			     int 10h
+1  1668	0365  B4 09			     mov ah, 09h
+1  1669	0367  B7 00			     mov bh, 00
+1  1670	0369  B3 27			     mov bl, 027h
+1  1671	036B  B9 000D			     mov cx, 15-2
+1  1672	036E  B0 CD			     mov al, 205
+1  1673	0370  CD 10			     int 10h
+1  1674	0372  B4 02			     mov ah,02h
+1  1675	0374  8A 36 002Er		     mov dh,valx ;renglon 10
+1  1676	0378  B2 30			     mov dl,34+15-1 ;columna 34
+1  1677	037A  CD 10			     int 10h
+1  1678	037C  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1679	037E  B7 00			     mov bh, 00	;Página
+1  1680	0380  B3 27			     mov bl, 027h ;Color Azul
+1  1681	0382  B9 0001			     mov cx, 1 ;N de veces
+1  1682	0385  B0 BC			 mov al, 188 ;Caracter a escribir
+1  1683	0387  CD 10			 int 10h
+   1684	0389  E9 FDAC			     jmp far ptr animal
+   1685	038C			     cambioRojo:
+   1686					     MarcoCol3 10, 34, 15, 5, 040h
+1  1687	038C  B4 02			     mov ah,02h
+1  1688	038E  B6 0A			     mov dh,10 ;renglon	10
+1  1689	0390  B2 22			     mov dl,34 ;columna	34
+1  1690	0392  CD 10			     int 10h
+1  1691					     LimpiaReg
+2  1692	0394  33 C0			     xor ax,ax ;Limpia registro	AX
+2  1693	0396  33 DB			     xor bx,bx
+2  1694	0398  33 C9			     xor cx,cx
+2  1695	039A  33 D2			     xor dx,dx
+1  1696	039C  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1697	039E  B7 00			     mov bh, 00	;Página
+1  1698	03A0  B3 40			     mov bl, 040h ;Color Azul
+1  1699	03A2  B9 0001			     mov cx, 1 ;N de veces
+1  1700	03A5  B0 C9			 mov al, 201 ;Caracter a escribir
+1  1701	03A7  CD 10			 int 10h
+1  1702	03A9  B4 02			     mov ah,02h
+1  1703	03AB  B6 0A			     mov dh,10 ;renglon	10
+1  1704	03AD  B2 23			     mov dl,34+1 ;columna 34
+1  1705	03AF  CD 10			     int 10h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 32
+clkproy.ASM
+relojito
+
+
+1  1706	03B1  B4 09			     mov ah, 09h
+1  1707	03B3  B7 00			     mov bh, 00
+1  1708	03B5  B3 40			     mov bl, 040h
+1  1709	03B7  B9 000D			     mov cx, 15-2
+1  1710	03BA  B0 CD			     mov al, 205
+1  1711	03BC  CD 10			     int 10h
+1  1712	03BE  B4 02			     mov ah,02h
+1  1713	03C0  B6 0A			     mov dh,10 ;renglon	10
+1  1714	03C2  B2 30			     mov dl,34+15-1 ;columna 34
+1  1715	03C4  CD 10			     int 10h
+1  1716	03C6  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1717	03C8  B7 00			     mov bh, 00	;Página
+1  1718	03CA  B3 40			     mov bl, 040h ;Color Azul
+1  1719	03CC  B9 0001			     mov cx, 1 ;N de veces
+1  1720	03CF  B0 BB			 mov al, 187 ;Caracter a escribir
+1  1721	03D1  CD 10			 int 10h
+1  1722	03D3  B9 0003			     mov cx, 5-2
+1  1723	03D6  C6 06 002Er 0A		     mov valx, 10
+1  1724	03DB				     interna4:
+1  1725	03DB  FE 06 002Er		     inc valx
+1  1726	03DF  B4 02			     mov ah,02h
+1  1727	03E1  8A 36 002Er		     mov dh,valx ;renglon
+1  1728	03E5  B2 22			     mov dl,34 ;columna
+1  1729	03E7  CD 10			     int 10h
+1  1730	03E9  8B D1			     mov dx,cx
+1  1731	03EB  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1732	03ED  B7 00			     mov bh, 00	;Página
+1  1733	03EF  B3 40			     mov bl, 040h ;Color Azul
+1  1734	03F1  B9 0001			     mov cx, 1 ;N de veces
+1  1735	03F4  B0 BA			 mov al, 186 ;Caracter a escribir
+1  1736	03F6  CD 10			 int 10h
+1  1737	03F8  8B CA			     mov cx,dx
+1  1738	03FA  B4 02			     mov ah,02h
+1  1739	03FC  8A 36 002Er		     mov dh,valx ;renglon
+1  1740	0400  B2 30			     mov dl,34+15-1 ;columna
+1  1741	0402  CD 10			     int 10h
+1  1742	0404  8B D1			     mov dx,cx
+1  1743	0406  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1744	0408  B7 00			     mov bh, 00	;Página
+1  1745	040A  B3 40			     mov bl, 040h ;Color Azul
+1  1746	040C  B9 0001			     mov cx, 1 ;N de veces
+1  1747	040F  B0 BA			 mov al, 186 ;Caracter a escribir
+1  1748	0411  CD 10			 int 10h
+1  1749	0413  8B CA			     mov cx,dx
+1  1750	0415  E2 C4			     loop interna4
+1  1751	0417  FE 06 002Er		     inc valx
+1  1752	041B  B4 02			     mov ah, 02h
+1  1753	041D  8A 36 002Er		     mov dh,valx ;renglon
+1  1754	0421  B2 22			     mov dl,34 ;columna
+1  1755	0423  CD 10			     int 10h
+1  1756	0425  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1757	0427  B7 00			     mov bh, 00	;Página
+1  1758	0429  B3 40			     mov bl, 040h ;Color Azul
+1  1759	042B  B9 0001			     mov cx, 1 ;N de veces
+1  1760	042E  B0 C8			 mov al, 200 ;Caracter a escribir
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 33
+clkproy.ASM
+relojito
+
+
+1  1761	0430  CD 10			 int 10h
+1  1762	0432  B4 02			     mov ah,02h
+1  1763	0434  8A 36 002Er		     mov dh,valx ;renglon 10
+1  1764	0438  B2 23			     mov dl,34+1 ;columna 34
+1  1765	043A  CD 10			     int 10h
+1  1766	043C  B4 09			     mov ah, 09h
+1  1767	043E  B7 00			     mov bh, 00
+1  1768	0440  B3 40			     mov bl, 040h
+1  1769	0442  B9 000D			     mov cx, 15-2
+1  1770	0445  B0 CD			     mov al, 205
+1  1771	0447  CD 10			     int 10h
+1  1772	0449  B4 02			     mov ah,02h
+1  1773	044B  8A 36 002Er		     mov dh,valx ;renglon 10
+1  1774	044F  B2 30			     mov dl,34+15-1 ;columna 34
+1  1775	0451  CD 10			     int 10h
+1  1776	0453  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1777	0455  B7 00			     mov bh, 00	;Página
+1  1778	0457  B3 40			     mov bl, 040h ;Color Azul
+1  1779	0459  B9 0001			     mov cx, 1 ;N de veces
+1  1780	045C  B0 BC			 mov al, 188 ;Caracter a escribir
+1  1781	045E  CD 10			 int 10h
+   1782	0460  E9 FCD5			     jmp far ptr animal
+   1783	0463			     cambioNegro:
+   1784					     MarcoCol4 10, 34, 15, 5, 007h
+1  1785	0463  B4 02			     mov ah,02h
+1  1786	0465  B6 0A			     mov dh,10 ;renglon	10
+1  1787	0467  B2 22			     mov dl,34 ;columna	34
+1  1788	0469  CD 10			     int 10h
+1  1789					     LimpiaReg
+2  1790	046B  33 C0			     xor ax,ax ;Limpia registro	AX
+2  1791	046D  33 DB			     xor bx,bx
+2  1792	046F  33 C9			     xor cx,cx
+2  1793	0471  33 D2			     xor dx,dx
+1  1794	0473  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1795	0475  B7 00			     mov bh, 00	;Página
+1  1796	0477  B3 07			     mov bl, 007h ;Color Azul
+1  1797	0479  B9 0001			     mov cx, 1 ;N de veces
+1  1798	047C  B0 C9			 mov al, 201 ;Caracter a escribir
+1  1799	047E  CD 10			 int 10h
+1  1800	0480  B4 02			     mov ah,02h
+1  1801	0482  B6 0A			     mov dh,10 ;renglon	10
+1  1802	0484  B2 23			     mov dl,34+1 ;columna 34
+1  1803	0486  CD 10			     int 10h
+1  1804	0488  B4 09			     mov ah, 09h
+1  1805	048A  B7 00			     mov bh, 00
+1  1806	048C  B3 07			     mov bl, 007h
+1  1807	048E  B9 000D			     mov cx, 15-2
+1  1808	0491  B0 CD			     mov al, 205
+1  1809	0493  CD 10			     int 10h
+1  1810	0495  B4 02			     mov ah,02h
+1  1811	0497  B6 0A			     mov dh,10 ;renglon	10
+1  1812	0499  B2 30			     mov dl,34+15-1 ;columna 34
+1  1813	049B  CD 10			     int 10h
+1  1814	049D  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1815	049F  B7 00			     mov bh, 00	;Página
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 34
+clkproy.ASM
+relojito
+
+
+1  1816	04A1  B3 07			     mov bl, 007h ;Color Azul
+1  1817	04A3  B9 0001			     mov cx, 1 ;N de veces
+1  1818	04A6  B0 BB			 mov al, 187 ;Caracter a escribir
+1  1819	04A8  CD 10			 int 10h
+1  1820	04AA  B9 0003			     mov cx, 5-2
+1  1821	04AD  C6 06 002Er 0A		     mov valx, 10
+1  1822	04B2				     interna5:
+1  1823	04B2  FE 06 002Er		     inc valx
+1  1824	04B6  B4 02			     mov ah,02h
+1  1825	04B8  8A 36 002Er		     mov dh,valx ;renglon
+1  1826	04BC  B2 22			     mov dl,34 ;columna
+1  1827	04BE  CD 10			     int 10h
+1  1828	04C0  8B D1			     mov dx,cx
+1  1829	04C2  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1830	04C4  B7 00			     mov bh, 00	;Página
+1  1831	04C6  B3 07			     mov bl, 007h ;Color Azul
+1  1832	04C8  B9 0001			     mov cx, 1 ;N de veces
+1  1833	04CB  B0 BA			 mov al, 186 ;Caracter a escribir
+1  1834	04CD  CD 10			 int 10h
+1  1835	04CF  8B CA			     mov cx,dx
+1  1836	04D1  B4 02			     mov ah,02h
+1  1837	04D3  8A 36 002Er		     mov dh,valx ;renglon
+1  1838	04D7  B2 30			     mov dl,34+15-1 ;columna
+1  1839	04D9  CD 10			     int 10h
+1  1840	04DB  8B D1			     mov dx,cx
+1  1841	04DD  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1842	04DF  B7 00			     mov bh, 00	;Página
+1  1843	04E1  B3 07			     mov bl, 007h ;Color Azul
+1  1844	04E3  B9 0001			     mov cx, 1 ;N de veces
+1  1845	04E6  B0 BA			 mov al, 186 ;Caracter a escribir
+1  1846	04E8  CD 10			 int 10h
+1  1847	04EA  8B CA			     mov cx,dx
+1  1848	04EC  E2 C4			     loop interna5
+1  1849	04EE  FE 06 002Er		     inc valx
+1  1850	04F2  B4 02			     mov ah, 02h
+1  1851	04F4  8A 36 002Er		     mov dh,valx ;renglon
+1  1852	04F8  B2 22			     mov dl,34 ;columna
+1  1853	04FA  CD 10			     int 10h
+1  1854	04FC  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1855	04FE  B7 00			     mov bh, 00	;Página
+1  1856	0500  B3 07			     mov bl, 007h ;Color Azul
+1  1857	0502  B9 0001			     mov cx, 1 ;N de veces
+1  1858	0505  B0 C8			 mov al, 200 ;Caracter a escribir
+1  1859	0507  CD 10			 int 10h
+1  1860	0509  B4 02			     mov ah,02h
+1  1861	050B  8A 36 002Er		     mov dh,valx ;renglon 10
+1  1862	050F  B2 23			     mov dl,34+1 ;columna 34
+1  1863	0511  CD 10			     int 10h
+1  1864	0513  B4 09			     mov ah, 09h
+1  1865	0515  B7 00			     mov bh, 00
+1  1866	0517  B3 07			     mov bl, 007h
+1  1867	0519  B9 000D			     mov cx, 15-2
+1  1868	051C  B0 CD			     mov al, 205
+1  1869	051E  CD 10			     int 10h
+1  1870	0520  B4 02			     mov ah,02h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 35
+clkproy.ASM
+relojito
+
+
+1  1871	0522  8A 36 002Er		     mov dh,valx ;renglon 10
+1  1872	0526  B2 30			     mov dl,34+15-1 ;columna 34
+1  1873	0528  CD 10			     int 10h
+1  1874	052A  B4 09			     mov ah, 09h ;ImprimirCadena
+1  1875	052C  B7 00			     mov bh, 00	;Página
+1  1876	052E  B3 07			     mov bl, 007h ;Color Azul
+1  1877	0530  B9 0001			     mov cx, 1 ;N de veces
+1  1878	0533  B0 BC			 mov al, 188 ;Caracter a escribir
+1  1879	0535  CD 10			 int 10h
+   1880	0537  E9 FBFE			     jmp far ptr animal
+   1881	053A			     animation:
+   1882					     Animations
+1  1883					     Clrscr
+2  1884	053A  B4 0F			 mov ah, 0fh	  ; Limpia pantalla
+2  1885	053C  CD 10			 int 10h
+2  1886	053E  B4 00			 mov ah, 0
+2  1887	0540  CD 10			 int 10h
+1  1888					     Snapshot;snapshot del tiempo
+2  1889	0542  B4 2C			     mov ah,2ch
+2  1890	0544  CD 21			     int 21h
+1  1891					     ObtenerDirCad;Obteniendo direccion	de cadena
+2  1892	0546  BE 0008r			     lea si,[cadenaReloj]
+2  1893	0549  89 36 0014r		     mov [direccionCadena],si
+1  1894					     UbicarCursor 12,1;	Ubicando Cursor
+2  1895	054D  B4 02			     mov ah,02h	;Da el valor a "ah" para convocar la interrupción "int	10h"
+2  1896	054F  B7 00			     mov bh, 0 ;pag
+2  1897	0551  B6 0C			     mov dh,12 ;renglon
+2  1898	0553  B2 01			     mov dl,1 ;columna
+2  1899	0555  CD 10			     int 10h
+1  1900					     CastNum2Char ch; CAST de la Hora
+2  1901	0557  33 C0			     xor ax,ax
+2  1902	0559  8A C5			     mov al,ch ; Hora ch
+2  1903	055B  B3 0A			     mov bl,ten
+2  1904	055D  F6 F3			     div bl
+2  1905	055F  35 3030			     xor ax,3030h
+2  1906	0562  88 04			     mov [si], al
+2  1907	0564  88 64 01			     mov [si +1], ah
+2  1908	0567  83 C6 03			     add si, 3
+1  1909	056A  A2 002Fr			     mov xhor, al
+1  1910					     CastNum2Char cl; CAST de los minutos
+2  1911	056D  33 C0			     xor ax,ax
+2  1912	056F  8A C1			     mov al,cl ; Hora ch
+2  1913	0571  B3 0A			     mov bl,ten
+2  1914	0573  F6 F3			     div bl
+2  1915	0575  35 3030			     xor ax,3030h
+2  1916	0578  88 04			     mov [si], al
+2  1917	057A  88 64 01			     mov [si +1], ah
+2  1918	057D  83 C6 03			     add si, 3
+1  1919	0580  A2 0030r			     mov xmin, al
+1  1920					     CastNum2Char dh; CAST de los segundos
+2  1921	0583  33 C0			     xor ax,ax
+2  1922	0585  8A C6			     mov al,dh ; Hora ch
+2  1923	0587  B3 0A			     mov bl,ten
+2  1924	0589  F6 F3			     div bl
+2  1925	058B  35 3030			     xor ax,3030h
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 36
+clkproy.ASM
+relojito
+
+
+2  1926	058E  88 04			     mov [si], al
+2  1927	0590  88 64 01			     mov [si +1], ah
+2  1928	0593  83 C6 03			     add si, 3
+1  1929	0596  A2 0031r			     mov xseg, al
+1  1930					     CastNum2Char dl; CAST de las centesimas de	segundo
+2  1931	0599  33 C0			     xor ax,ax
+2  1932	059B  8A C2			     mov al,dl ; Hora ch
+2  1933	059D  B3 0A			     mov bl,ten
+2  1934	059F  F6 F3			     div bl
+2  1935	05A1  35 3030			     xor ax,3030h
+2  1936	05A4  88 04			     mov [si], al
+2  1937	05A6  88 64 01			     mov [si +1], ah
+2  1938	05A9  83 C6 03			     add si, 3
+1  1939	05AC  A2 0032r			     mov xcen, al
+1  1940					     ImprimeCadena2 xhor, xmin,	xseg, xcen, 10;	Imprime	relojito
+2  1941	05AF  B9 000A			     mov cx, 10	;pone en cx el valor de	espacios en que	terminará el ciclo
+2  1942	05B2  C7 06 0035r 000A		     mov n, 10 ;pone en	n el valor de espacios a dejar
+2  1943	05B8  B4 02			     mov ah, 02h ;llama	a la interrupción que se usará durante todo el ciclo
+2  1944	05BA			     cadenita:
+2  1945					     UbicarCursor 12,1;	Ubicando Cursor
+3  1946	05BA  B4 02			     mov ah,02h	;Da el valor a "ah" para convocar la interrupción "int	10h"
+3  1947	05BC  B7 00			     mov bh, 0 ;pag
+3  1948	05BE  B6 0C			     mov dh,12 ;renglon
+3  1949	05C0  B2 01			     mov dl,1 ;columna
+3  1950	05C2  CD 10			     int 10h
+2  1951	05C4  8B D9			     mov bx, cx; guarda	el valor de cx en un bx	ya que no la ocuparemos
+2  1952	05C6  FF 0E 0035r		     dec n ;decrementa n
+2  1953	05CA  B1 0A			     mov cl, 10	;pone en cl el valor total que dejara de espacios la animación
+2  1954	05CC  2B 0E 0035r		     sub cx, n ;resta el valor de espacios a dejar con n, para que cada	iteracion
+2  1955	05D0  89 0E 0033r		     mov xd, cx; da el numero de espacios actuales
+2  1956	05D4  8A 16 002Fr		     mov dl, xhor
+2  1957	05D8  CD 21			     int 21h
+2  1958	05DA				     pam1:;loop	para imprimir los espacios a dejar actuales
+2  1959	05DA  BA 00FF			     mov dx, 255
+2  1960	05DD  CD 21			     int 21h
+2  1961	05DF  E2 F9			     loop pam1;lo imprime la cantidad de veces de cx actual
+2  1962	05E1  8B 0E 0033r		     mov cx, xd; como cx vuelve	a valer	0, le volvemos a dar el	valor
+2  1963	05E5  B2 3A			     mov dl, 58;imprime	el ":" caracter	de 2 puntos
+2  1964	05E7  CD 21			     int 21h
+2  1965	05E9				     pam2:;repite el proceso para los minutos, segundos	y centesimas
+2  1966	05E9  BA 00FF			     mov dx, 255
+2  1967	05EC  CD 21			     int 21h
+2  1968	05EE  E2 F9			     loop pam2
+2  1969	05F0  8B 0E 0033r		     mov cx, xd
+2  1970	05F4  8A 16 0030r		     mov dl, xmin
+2  1971	05F8  CD 21			     int 21h
+2  1972	05FA				     pam3:
+2  1973	05FA  BA 00FF			     mov dx, 255
+2  1974	05FD  CD 21			     int 21h
+2  1975	05FF  E2 F9			     loop pam3
+2  1976	0601  8B 0E 0033r		     mov cx, xd
+2  1977	0605  B2 3A			     mov dl, 58
+2  1978	0607  CD 21			     int 21h
+2  1979	0609				     pam4:
+2  1980	0609  BA 00FF			     mov dx, 255
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 37
+clkproy.ASM
+relojito
+
+
+2  1981	060C  CD 21			     int 21h
+2  1982	060E  E2 F9			     loop pam4
+2  1983	0610  8B 0E 0033r		     mov cx, xd
+2  1984	0614  8A 16 0031r		     mov dl, xseg
+2  1985	0618  CD 21			     int 21h
+2  1986	061A				     pam5:
+2  1987	061A  BA 00FF			     mov dx, 255
+2  1988	061D  CD 21			     int 21h
+2  1989	061F  E2 F9			     loop pam5
+2  1990	0621  8B 0E 0033r		     mov cx, xd
+2  1991	0625  B2 3A			     mov dl, 58
+2  1992	0627  CD 21			     int 21h
+2  1993	0629				     pam6:
+2  1994	0629  BA 00FF			     mov dx, 255
+2  1995	062C  CD 21			     int 21h
+2  1996	062E  E2 F9			     loop pam6
+2  1997	0630  8A 16 0032r		     mov dl, xcen
+2  1998	0634  CD 21			     int 21h
+2  1999	0636  8B CB			     mov cx,bx;	terminando devuelve el valor original de cx para que vaya aumentando	   +
+   2000				     espacios hasta llegar a 10
+2  2001	0638  E2 80			     loop cadenita;retorna para	volver a imprimir con 1	espacio	mas
+   2002	063A  E9 FAFB			     jmp far ptr animal
+   2003
+   2004				     end Principal
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 38
+Symbol Table
+relojito
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "12/08/23"
+??FILENAME			  Text	 "clkproy "
+??TIME				  Text	 "20:18:15"
+??VERSION			  Number 040A
+@32BIT				  Text	 0
+@CODE				  Text	 _TEXT
+@CODESIZE			  Text	 0
+@CPU				  Text	 0707H
+@CURSEG				  Text	 _TEXT
+@DATA				  Text	 DGROUP
+@DATASIZE			  Text	 0
+@FILENAME			  Text	 CLKPROY
+@INTERFACE			  Text	 000H
+@MODEL				  Text	 2
+@STACK				  Text	 DGROUP
+@WORDSIZE			  Text	 2
+ANIMAL				  Near	 _TEXT:0138
+ANIMATION			  Near	 _TEXT:053A
+CADENARELOJ			  Byte	 DGROUP:0008
+CADENITA			  Near	 _TEXT:05BA
+CADENITAA			  Byte	 DGROUP:0037
+CADIMPRIMIR			  Byte	 DGROUP:0021
+CADRECIBIDA			  Byte	 DGROUP:0016
+CAMBIOAZUL			  Near	 _TEXT:01DE
+CAMBIONEGRO			  Near	 _TEXT:0463
+CAMBIOROJO			  Near	 _TEXT:038C
+CAMBIOVERDE			  Near	 _TEXT:02B5
+CASE1				  Near	 _TEXT:01C5
+CASE2				  Near	 _TEXT:01CA
+CASE3				  Near	 _TEXT:01CF
+CASE4				  Near	 _TEXT:01D4
+CASE5				  Near	 _TEXT:01D9
+DIRECCIONCADENA			  Word	 DGROUP:0014
+EX				  Near	 _TEXT:01B7
+INTERNA				  Near	 _TEXT:00EC
+INTERNA2			  Near	 _TEXT:022D
+INTERNA3			  Near	 _TEXT:0304
+INTERNA4			  Near	 _TEXT:03DB
+INTERNA5			  Near	 _TEXT:04B2
+MARCOCARACTER			  Byte	 DGROUP:002C
+MARCOCOLOR			  Byte	 DGROUP:002D
+N				  Word	 DGROUP:0035
+PAM1				  Near	 _TEXT:05DA
+PAM2				  Near	 _TEXT:05E9
+PAM3				  Near	 _TEXT:05FA
+PAM4				  Near	 _TEXT:0609
+PAM5				  Near	 _TEXT:061A
+PAM6				  Near	 _TEXT:0629
+PARTEINF			  Near	 _TEXT:0123
+PARTESUP			  Near	 _TEXT:00DA
+PORTADACAD1			  Byte	 DGROUP:0088
+PORTADACAD10			  Byte	 DGROUP:0361
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 39
+Symbol Table
+relojito
+
+
+PORTADACAD11			  Byte	 DGROUP:03B2
+PORTADACAD12			  Byte	 DGROUP:0403
+PORTADACAD13			  Byte	 DGROUP:0454
+PORTADACAD14			  Byte	 DGROUP:04A5
+PORTADACAD15			  Byte	 DGROUP:04F6
+PORTADACAD16			  Byte	 DGROUP:0547
+PORTADACAD17			  Byte	 DGROUP:0598
+PORTADACAD18			  Byte	 DGROUP:05E9
+PORTADACAD19			  Byte	 DGROUP:063A
+PORTADACAD2			  Byte	 DGROUP:00D9
+PORTADACAD20			  Byte	 DGROUP:068B
+PORTADACAD21			  Byte	 DGROUP:06DC
+PORTADACAD22			  Byte	 DGROUP:072D
+PORTADACAD23			  Byte	 DGROUP:077E
+PORTADACAD24			  Byte	 DGROUP:07CF
+PORTADACAD3			  Byte	 DGROUP:012A
+PORTADACAD4			  Byte	 DGROUP:017B
+PORTADACAD5			  Byte	 DGROUP:01CC
+PORTADACAD6			  Byte	 DGROUP:021D
+PORTADACAD7			  Byte	 DGROUP:026E
+PORTADACAD8			  Byte	 DGROUP:02BF
+PORTADACAD9			  Byte	 DGROUP:0310
+PRINCIPAL			  Far	 _TEXT:0000
+SPACE				  Near	 _TEXT:00B7
+TEN				  Number 000A
+UBICA				  Byte	 DGROUP:0000
+VALX				  Byte	 DGROUP:002E
+XCEN				  Byte	 DGROUP:0032
+XD				  Word	 DGROUP:0033
+XHOR				  Byte	 DGROUP:002F
+XMIN				  Byte	 DGROUP:0030
+XSEG				  Byte	 DGROUP:0031
+
+Macro Name
+
+ANIMATIONS
+CASTNUM2CHAR
+CLRSCR
+IMPRIMECADENA
+IMPRIMECADENA2
+LIMPIAREG
+MARCO
+MARCOCOL
+MARCOCOL2
+MARCOCOL3
+MARCOCOL4
+OBTENERDIRCAD
+PORTADA
+RELOJ
+SNAPSHOT
+UBICARCURSOR
+WAITSPACE
+Turbo Assembler	 Version 4.1	    12/08/23 20:18:16	    Page 40
+Symbol Table
+relojito
+
+
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+DGROUP				  Group
+  STACK				  16  0040 Para	  Stack	  STACK
+  _DATA				  16  0820 Word	  Public  DATA
+_TEXT				  16  063D Word	  Public  CODE
+
